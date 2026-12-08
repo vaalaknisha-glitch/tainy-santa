@@ -72,7 +72,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="load">Загружаем…</div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08a';
+var BUILD='2026-12-08b';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -135,7 +135,7 @@ function renderCreate(){
   h+='<div class="card"><label for="fT">Название</label><input id="fT" maxlength="60" placeholder="Например: Офис, 9 «Б», Семья" value="Тайный Санта">';
   h+='<label for="fB">Бюджет подарка</label><input id="fB" maxlength="40" placeholder="до 1000 ₽"><div class="chips">'+BUDGETS.map(function(b){return '<button class="chip" data-b="'+esc(b)+'">'+esc(b)+'</button>'}).join('')+'</div>';
   h+='<label for="fD">Дата обмена подарками</label><input id="fD" type="date">';
-  h+='<label for="fW">Твоё желание (можно позже)</label><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо"></textarea>';
+  h+='<label for="fW">Твоё желание (можно позже)</label><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо"></textarea><div class="sub" style="margin-top:6px">Адрес и телефон сюда не пиши: Санта видит только желания.</div>';
   h+='<button class="btn" id="bCreate">Создать и позвать людей</button></div>';
   app.innerHTML=h;
   $('bBack').onclick=function(){S.view='home';render()};
@@ -162,7 +162,7 @@ function renderGame(){
   h+='<h1>'+esc(g.title)+'</h1><div class="meta">'+(g.budget?'<span>💰 '+esc(g.budget)+'</span>':'')+(g.xdate?'<span>📅 обмен '+fmtDate(g.xdate)+'</span>':'')+'<span>🎅 организатор: '+esc(g.owner_name)+'</span></div>';
   if(!g.is_member){
     if(drawn)h+='<div class="card"><h2>Жеребьёвка уже прошла</h2><div class="sub">Вступить в эту игру уже нельзя. Создай свою за минуту.</div><button class="btn" id="bNew">🎄 Создать свою игру</button></div>';
-    else h+='<div class="card"><h2>Тебя позвали в Тайного Санту</h2><div class="sub">Напиши, что хочешь получить. Твой Санта увидит это после жеребьёвки.</div><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо"></textarea><button class="btn" id="bJoin">🎁 Вступить в игру</button></div>';
+    else h+='<div class="card"><h2>Тебя позвали в Тайного Санту</h2><div class="sub">Напиши, что хочешь получить. Твой Санта увидит это после жеребьёвки.</div><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо"></textarea><div class="sub" style="margin-top:6px">Адрес и телефон сюда не пиши: Санта видит только желания.</div><button class="btn" id="bJoin">🎁 Вступить в игру</button></div>';
   }
   if(g.is_member&&drawn){
     var t=g.target||{};
@@ -173,7 +173,7 @@ function renderGame(){
   }
   if(g.is_member){
     if(!drawn)h+='<button class="btn gold" id="bShare">📨 Позвать людей в игру</button><button class="btn ghost" id="bCopy">Скопировать ссылку</button>';
-    h+='<div class="card"><h2>Моё желание</h2><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо">'+esc(g.my_wish||'')+'</textarea><button class="btn sec" id="bWish">Сохранить</button></div>';
+    h+='<div class="card"><h2>Моё желание</h2><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо">'+esc(g.my_wish||'')+'</textarea><div class="sub" style="margin-top:6px">Адрес и телефон сюда не пиши: Санта видит только желания.</div><button class="btn sec" id="bWish">Сохранить</button></div>';
   }
   h+='<div class="card"><h2>Участники · '+g.members.length+'</h2>'+g.members.map(function(m,i){
     return '<div class="mem">'+ava(m.name,i)+'<div class="nm">'+esc(m.name)+(m.me?' <small>(ты)</small>':'')+(m.owner?' <small>🎅 организатор</small>':'')+'<br><small>'+(m.wish?'желание написано ✓':'желания пока нет')+'</small></div>'+
