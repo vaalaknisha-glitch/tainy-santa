@@ -77,6 +77,12 @@ textarea{min-height:92px;resize:vertical}
 .cd{color:var(--gold)}
 .prog{height:6px;background:#0f1a30;border-radius:9px;overflow:hidden;margin:8px 0 2px}.prog i{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .4s}
 .big .again{border:0;background:none;color:#f3d9d6;opacity:.8;font:inherit;font-size:13px;margin-top:10px;cursor:pointer}
+
+.ex{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;font-size:15px}
+.exrow{display:flex;gap:6px;align-items:center;margin-top:8px}.exrow select{flex:1;min-width:0;background:#0f1a30;border:1px solid var(--line);border-radius:12px;color:var(--tx);font:inherit;font-size:14px;padding:10px 8px}
+.exrow .btn{width:auto;margin:0;padding:10px 14px;font-size:15px}
+.gs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gs .chip{font-size:15px;padding:9px 14px}
+.gres{text-align:center;padding:6px 0}.gres .who{font-size:26px;font-weight:800;margin:4px 0}
 #rv{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,#2a1530,#0b1020 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;animation:fi .3s ease both}
 #rv canvas{position:absolute;inset:0;pointer-events:none}
 #rv .gift{width:170px;height:170px;cursor:pointer;animation:shake 1.6s ease-in-out infinite;transform-origin:50% 90%}
@@ -96,7 +102,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08d';
+var BUILD='2026-12-08e';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -116,7 +122,7 @@ function toast(t){var d=document.createElement('div');d.className='toast';d.text
 function haptic(k){try{tg.HapticFeedback.notificationOccurred(k||'success')}catch(e){}}
 function tap(k){try{tg.HapticFeedback.impactOccurred(k||'light')}catch(e){}}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.btn,.game,.back,.x,.chip');if(!b||b.disabled)return;if(b.classList.contains('chip')){try{tg.HapticFeedback.selectionChanged()}catch(x){}}else tap('light')},true);
-var ERR={not_found:'Игра не найдена или удалена',drawn:'Жеребьёвка уже прошла',full:'В игре уже 100 участников',few:'Нужно минимум 3 участника',
+var ERR={excl:'С такими исключениями жеребьёвка не сходится. Убери одно из них',guess_closed:'Угадывать можно после даты обмена',guessed:'Ты уже угадывал',bad_pair:'Выбери двух разных участников',not_found:'Игра не найдена или удалена',drawn:'Жеребьёвка уже прошла',full:'В игре уже 100 участников',few:'Нужно минимум 3 участника',
   not_owner:'Это может только организатор',owner_cant_leave:'Организатор не может выйти, только удалить игру',too_many:'Слишком много игр за сутки',
   no_title:'Напиши название',limit:'Слишком много сообщений, попробуй завтра',empty:'Пустое сообщение',not_drawn:'Жеребьёвки ещё не было',
   not_member:'Ты не в этой игре',blocked:'Переписка закрыта после жалобы',auth:'Открой игру заново из Telegram',server:'Ошибка сервера, попробуй ещё раз'};
@@ -200,6 +206,7 @@ function renderGame(){
       '<div class="wish">'+(t.wish?esc(t.wish):'<span class="empty">Желаний пока нет. Спроси анонимно ниже 👇</span>')+'</div><button class="again" id="bRv">🎁 Открыть подарок ещё раз</button></div>';
     h+='<div class="card"><h2>🤫 Спросить получателя анонимно</h2><div class="sub">Он не узнает, что это ты.</div>'+thread(g.to_target,'q')+chatBox(g.closed_target,'fQ','bQ','Например: какой у тебя размер?','rQ')+'</div>';
     h+='<div class="card"><h2>🎅 Твой Тайный Санта</h2><div class="sub">Кто-то готовит тебе подарок. Если он что-то спросит, вопрос появится здесь и придёт тебе в личку.</div>'+(g.from_santa&&g.from_santa.length?thread(g.from_santa,'a'):'')+chatBox(g.closed_santa,'fA','bA','Написать своему Санте','rA')+'</div>';
+    h+=guessCard(g);
   }
   if(g.is_member){
     if(!drawn)h+='<button class="btn gold" id="bShare">📨 Позвать людей в игру</button><button class="btn ghost" id="bCopy">Скопировать ссылку</button>';
@@ -211,7 +218,7 @@ function renderGame(){
       (g.is_owner&&!drawn&&!m.owner?'<button class="x" data-kick="'+esc(m.id)+'" title="Убрать">×</button>':'')+'</div>'}).join('')+'</div>';
   if(g.is_owner&&!drawn){
     var n=g.members.length;
-    h+='<div class="card"><h2>Жеребьёвка</h2><div class="sub">'+(n<3?'Нужно минимум 3 участника, сейчас '+n+'.':'Когда все вступят, жми кнопку. После жеребьёвки новые участники не смогут войти.')+'</div><button class="btn" id="bDraw" '+(n<3?'disabled':'')+'>🎲 Провести жеребьёвку</button></div>';
+    h+='<div class="card"><h2>Жеребьёвка</h2><div class="sub">'+(n<3?'Нужно минимум 3 участника, сейчас '+n+'.':'Когда все вступят, жми кнопку. После жеребьёвки новые участники не смогут войти.')+'</div>'+exclBox(g)+'<button class="btn" id="bDraw" '+(n<3?'disabled':'')+'>🎲 Провести жеребьёвку</button></div>';
     h+='<button class="btn ghost" id="bDel">Удалить игру</button>';
   }
   if(g.is_member&&!g.is_owner&&!drawn)h+='<button class="btn ghost" id="bLeave">Выйти из игры</button>';
@@ -219,6 +226,24 @@ function renderGame(){
   app.innerHTML=h+foot();
   bind();
   if(g.is_member&&drawn&&g.target&&!seen(g.code))reveal(g);
+}
+function nameOf(g,id){var m=g.members.filter(function(x){return x.id===id})[0];return m?m.name:'?'}
+function exclBox(g){
+  if(g.members.length<2)return '';
+  var ex=g.excl||[],opts=g.members.map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'}).join('');
+  return '<div style="margin-top:12px"><div class="sub">Кто не должен дарить друг другу (например, муж и жена):</div>'+
+    ex.map(function(e){return '<div class="ex"><span>'+esc(nameOf(g,e.a))+' ↔ '+esc(nameOf(g,e.b))+'</span><button class="x" data-ex="'+esc(e.a)+','+esc(e.b)+'" title="Убрать">×</button></div>'}).join('')+
+    '<div class="exrow"><select id="exA">'+opts+'</select><span>↔</span><select id="exB">'+opts+'</select><button class="btn sec" id="bEx">+</button></div></div>';
+}
+function guessCard(g){
+  var st=g.guess_stats||{n:0,ok:0},stx=st.n?'<div class="sub" style="margin-top:8px">Угадали '+st.ok+' из '+st.n+' попробовавших</div>':'';
+  if(g.guess){var q=g.guess;
+    return '<div class="card"><h2>🕵️ Кто был твоим Сантой</h2><div class="gres"><div class="sub">Твоим Тайным Сантой был</div><div class="who">'+esc(q.santa||'?')+'</div><div>'+(q.ok?'🎉 Ты угадал!':'Ты думал на: '+esc(q.mine||'?'))+'</div></div>'+stx+'</div>'}
+  if(g.guess_open){
+    return '<div class="card"><h2>🕵️ Угадай своего Санту</h2><div class="sub">Обмен прошёл. Как думаешь, кто тебе дарил? Одна попытка, потом покажем ответ.</div><div class="gs">'+
+      g.members.filter(function(m){return !m.me}).map(function(m){return '<button class="chip" data-guess="'+esc(m.id)+'">'+esc(m.name)+'</button>'}).join('')+'</div>'+stx+'</div>'}
+  return '<div class="card"><h2>🕵️ Угадай своего Санту</h2><div class="sub">'+(g.xdate?'После обмена ('+fmtDate(g.xdate)+') здесь можно будет угадать, кто тебе дарил, и узнать ответ.':'После обмена здесь можно будет угадать, кто тебе дарил, и узнать ответ.')+'</div>'+
+    (g.is_owner?'<button class="btn ghost" id="bReveal">Открыть угадайку для всех сейчас</button>':'')+'</div>';
 }
 function chatBox(closed,inp,btn,ph,rep){
   if(closed)return '<div class="empty">🚫 Переписка закрыта после жалобы.</div>';
@@ -240,6 +265,10 @@ function bind(){
   on('bDraw',function(){var b=this;confirmBox('Провести жеребьёвку? Новые участники после неё вступить не смогут.',function(){
     busy(b,call('draw',{code:code})).then(function(r){S.game=r.game;render();loadMy()})})});
   on('bRv',function(){reveal(g)});
+  on('bEx',function(){var a=$('exA').value,b=$('exB').value;if(a===b){toast('Выбери двух разных участников');return}busy(this,call('excl',{code:code,a:a,b:b,on:true})).then(function(r){S.game=r.game;render()})});
+  app.querySelectorAll('[data-ex]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-ex').split(',');call('excl',{code:code,a:p[0],b:p[1],on:false}).then(function(r){S.game=r.game;render()})}});
+  on('bReveal',function(){var b=this;confirmBox('Открыть угадайку для всех сейчас? Каждый сможет угадать своего Санту и узнать ответ.',function(){busy(b,call('reveal',{code:code})).then(function(r){S.game=r.game;render()})})});
+  app.querySelectorAll('[data-guess]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-guess');confirmBox('Твой Санта: '+nameOf(g,id)+'? Попытка одна.',function(){call('guess',{code:code,who:id}).then(function(r){S.game=r.game;render();var q=r.game.guess;if(q&&q.ok){haptic('success');chime();var c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:30';document.body.appendChild(c);confetti(c);setTimeout(function(){c.remove()},3500)}else haptic('warning')})})}});
   on('bDel',function(){confirmBox('Удалить игру «'+g.title+'»? Это нельзя отменить.',function(){call('delete',{code:code}).then(function(r){S.my=r.my;S.view='home';S.game=null;render()})})});
   on('bLeave',function(){confirmBox('Выйти из игры?',function(){call('leave',{code:code}).then(function(r){S.my=r.my;S.view='home';S.game=null;render()})})});
   function say(kind,inp,btn){var t=$(inp).value.trim();if(!t)return;busy($(btn),call('say',{code:code,kind:kind,text:t})).then(function(r){S.game=r.game;render();haptic()})}
