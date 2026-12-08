@@ -299,6 +299,8 @@ Deno.serve(async (req) => {
     if (path.endsWith('/cron')) return await cron();
     if (path.endsWith('/avatar')) return await avatar();
     if (path.endsWith('/health')) return json({ ok: true, token: !!TOKEN, key: !!KEY });
+    // замер доступности из РФ: ответ заданного размера (КБ), чтобы поймать обрыв после ~16 КБ
+    if (path.endsWith('/diag')) { const kb = Math.min(256, Math.max(1, Number(new URL(req.url).searchParams.get('kb')) || 1)); return new Response('x'.repeat(kb * 1024), { headers: { ...CORS, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } }); }
     if (req.method === 'POST') return await api(req);
     return json({ ok: true });
   } catch (e) {

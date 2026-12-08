@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Проверка доступа</title>
+<style>
+body{font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#10151d;color:#e8edf3;margin:0;padding:18px;max-width:640px}
+h1{font-size:20px;margin:0 0 6px}p{margin:6px 0 14px;color:#9fb0c2}
+.r{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:#18212c;margin:6px 0}
+.ok{color:#5fd38d}.bad{color:#ff6b6b}.wait{color:#c9a94a}
+button{font:inherit;padding:12px 16px;border:0;border-radius:10px;background:#3b82f6;color:#fff;margin:14px 8px 0 0}
+pre{white-space:pre-wrap;font-size:13px;background:#0b0f14;padding:10px;border-radius:8px}
+</style></head><body>
+<h1>Проверка доступа к играм</h1>
+<p>Открой без VPN. Подожди ~30 секунд, пока все строки не станут зелёными или красными, и сделай скриншот.</p>
+<div id="list"></div>
+<button id="again">Проверить ещё раз</button><button id="copy">Скопировать результат</button>
+<pre id="out"></pre>
+<script>
+const SB='https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
+const T=[
+ ['GitHub Pages: Санта (маленький файл)','https://vaalaknisha-glitch.github.io/tainy-santa/version.txt',0],
+ ['GitHub Pages: Санта (страница игры, большой файл)','https://vaalaknisha-glitch.github.io/tainy-santa/',0],
+ ['GitHub Pages: Золотые номера (большой файл)','https://vaalaknisha-glitch.github.io/zolotye-nomera/',0],
+ ['GitHub Pages: Старый дом (большой файл)','https://vaalaknisha-glitch.github.io/',0],
+ ['Telegram: скрипт мини-приложений','https://telegram.org/js/telegram-web-app.js',1],
+ ['Сервер игр (Supabase): 1 КБ',SB+'/diag?kb=1',0],
+ ['Сервер игр (Supabase): 12 КБ',SB+'/diag?kb=12',0],
+ ['Сервер игр (Supabase): 32 КБ',SB+'/diag?kb=32',0],
+ ['Сервер игр (Supabase): 128 КБ',SB+'/diag?kb=128',0],
+ ['Сервер «Старого дома» (Supabase)','https://wctphonyggzehppktqlm.supabase.co/functions/v1/bot/health',1],
+];
+const list=document.getElementById('list'),out=document.getElementById('out');
+let res=[];
+async function one(t,i){
+ const row=list.children[i].lastChild; const t0=performance.now();
+ const ac=new AbortController(); const tm=setTimeout(()=>ac.abort(),20000);
+ try{
+  const u=t[1]+(t[1].includes('?')?'&':'?')+'r='+Date.now();
+  const r=await fetch(u,{signal:ac.signal,cache:'no-store',mode:t[2]?'no-cors':'cors'});
+  let n=0; if(!t[2]){const b=await r.arrayBuffer(); n=b.byteLength;}
+  const ms=Math.round(performance.now()-t0);
+  const okk=t[2]||r.ok; res[i]=(okk?'OK':'ОШИБКА '+r.status)+' '+(n?Math.round(n/1024)+' КБ ':'')+ms+' мс';
+  row.className=okk?'ok':'bad';
+ }catch(e){res[i]='НЕ ДОШЛО ('+(e.name==='AbortError'?'таймаут 20 с':e.message)+') '+Math.round(performance.now()-t0)+' мс'; row.className='bad';}
+ clearTimeout(tm); row.textContent=res[i]; show();
+}
+function show(){out.textContent='Проверка доступа '+new Date().toLocaleString('ru-RU')+'\n'+navigator.userAgent+'\n\n'+T.map((t,i)=>t[0]+': '+(res[i]||'…')).join('\n');}
+function run(){res=[];list.innerHTML=T.map(t=>'<div class="r"><span>'+t[0]+'</span><b class="wait">проверяю…</b></div>').join('');show();T.forEach(one);}
+document.getElementById('again').onclick=run;
+document.getElementById('copy').onclick=()=>{navigator.clipboard?.writeText(out.textContent).then(()=>{document.getElementById('copy').textContent='Скопировано';},()=>{});};
+run();
+</script></body></html>
