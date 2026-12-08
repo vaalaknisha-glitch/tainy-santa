@@ -72,7 +72,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="load">Загружаем…</div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08b';
+var BUILD='2026-12-08c';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -93,7 +93,7 @@ function haptic(k){try{tg.HapticFeedback.notificationOccurred(k||'success')}catc
 var ERR={not_found:'Игра не найдена или удалена',drawn:'Жеребьёвка уже прошла',full:'В игре уже 100 участников',few:'Нужно минимум 3 участника',
   not_owner:'Это может только организатор',owner_cant_leave:'Организатор не может выйти, только удалить игру',too_many:'Слишком много игр за сутки',
   no_title:'Напиши название',limit:'Слишком много сообщений, попробуй завтра',empty:'Пустое сообщение',not_drawn:'Жеребьёвки ещё не было',
-  not_member:'Ты не в этой игре',auth:'Открой игру заново из Telegram',server:'Ошибка сервера, попробуй ещё раз'};
+  not_member:'Ты не в этой игре',blocked:'Переписка закрыта после жалобы',auth:'Открой игру заново из Telegram',server:'Ошибка сервера, попробуй ещё раз'};
 function call(op,args){
   var body=Object.assign({initData:tg.initData,op:op},args||{});
   return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -168,8 +168,8 @@ function renderGame(){
     var t=g.target||{};
     h+='<div class="card big"><div class="sub" style="color:#f3d9d6">Ты Тайный Санта для</div><div class="who">'+esc(t.name||'?')+'</div>'+(t.username?'<div class="sub" style="color:#f3d9d6">@'+esc(t.username)+'</div>':'')+
       '<div class="wish">'+(t.wish?esc(t.wish):'<span class="empty">Желаний пока нет. Спроси анонимно ниже 👇</span>')+'</div></div>';
-    h+='<div class="card"><h2>🤫 Спросить получателя анонимно</h2><div class="sub">Он не узнает, что это ты.</div>'+thread(g.to_target,'q')+'<div class="row"><input id="fQ" maxlength="400" placeholder="Например: какой у тебя размер?"><button class="btn" id="bQ">➤</button></div></div>';
-    h+='<div class="card"><h2>🎅 Твой Тайный Санта</h2><div class="sub">Кто-то готовит тебе подарок. Здесь его вопросы.</div>'+thread(g.from_santa,'a')+'<div class="row"><input id="fA" maxlength="400" placeholder="Написать своему Санте"><button class="btn" id="bA">➤</button></div></div>';
+    h+='<div class="card"><h2>🤫 Спросить получателя анонимно</h2><div class="sub">Он не узнает, что это ты.</div>'+thread(g.to_target,'q')+chatBox(g.closed_target,'fQ','bQ','Например: какой у тебя размер?','rQ')+'</div>';
+    h+='<div class="card"><h2>🎅 Твой Тайный Санта</h2><div class="sub">Кто-то готовит тебе подарок. Здесь его вопросы.</div>'+thread(g.from_santa,'a')+chatBox(g.closed_santa,'fA','bA','Написать своему Санте','rA')+'</div>';
   }
   if(g.is_member){
     if(!drawn)h+='<button class="btn gold" id="bShare">📨 Позвать людей в игру</button><button class="btn ghost" id="bCopy">Скопировать ссылку</button>';
@@ -187,6 +187,10 @@ function renderGame(){
   if(drawn)h+='<button class="btn sec" id="bNew2">🎄 Устроить ещё одну игру</button>';
   app.innerHTML=h+foot();
   bind();
+}
+function chatBox(closed,inp,btn,ph,rep){
+  if(closed)return '<div class="empty">🚫 Переписка закрыта после жалобы.</div>';
+  return '<div class="row"><input id="'+inp+'" maxlength="400" placeholder="'+ph+'"><button class="btn" id="'+btn+'">➤</button></div><button class="btn ghost" id="'+rep+'" style="font-size:13px">🚫 Пожаловаться и закрыть переписку</button>';
 }
 function thread(list,mineKind){
   if(!list||!list.length)return '<div class="empty">Сообщений пока нет.</div>';
@@ -206,6 +210,8 @@ function bind(){
   on('bDel',function(){confirmBox('Удалить игру «'+g.title+'»? Это нельзя отменить.',function(){call('delete',{code:code}).then(function(r){S.my=r.my;S.view='home';S.game=null;render()})})});
   on('bLeave',function(){confirmBox('Выйти из игры?',function(){call('leave',{code:code}).then(function(r){S.my=r.my;S.view='home';S.game=null;render()})})});
   function say(kind,inp,btn){var t=$(inp).value.trim();if(!t)return;busy($(btn),call('say',{code:code,kind:kind,text:t})).then(function(r){S.game=r.game;render();haptic()})}
+  function report(kind){confirmBox('Пожаловаться и закрыть эту переписку? Писать в ней больше не сможет никто из вас.',function(){call('report',{code:code,kind:kind}).then(function(r){S.game=r.game;render();toast('Переписка закрыта, жалоба отправлена')})})}
+  on('rQ',function(){report('q')});on('rA',function(){report('a')});
   on('bQ',function(){say('q','fQ','bQ')});on('bA',function(){say('a','fA','bA')});
   app.querySelectorAll('[data-kick]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-kick');confirmBox('Убрать участника из игры?',function(){call('kick',{code:code,who:id}).then(function(r){S.game=r.game;render()})})}});
 }

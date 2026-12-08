@@ -136,6 +136,9 @@ async function api(req: Request) {
         dm(p.tg, `🎅 Жеребьёвка в игре «${esc(r.title)}» проведена!\n\nТы Тайный Санта для: <b>${esc(p.to)}</b>\n\nОткрой игру, чтобы посмотреть список желаний и задать анонимный вопрос.`, code, '🎁 Кому я дарю').catch(() => false)));
       if (i + 20 < list.length) await new Promise((res) => setTimeout(res, 1100));
     }
+  } else if (op === 'report') {
+    const r = await rpc('ts_report_pair', { p_tg: u.id, p_code: code, p_kind: b.kind === 'a' ? 'a' : 'q' });
+    if (r.error) return fail(r);
   } else if (op === 'say') {
     const kind = b.kind === 'a' ? 'a' : 'q';
     const r = await rpc('ts_say', { p_tg: u.id, p_code: code, p_kind: kind, p_body: str(b.text, 400) });
