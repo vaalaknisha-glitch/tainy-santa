@@ -117,7 +117,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08e';
+var BUILD='2026-12-08f';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -265,7 +265,7 @@ function exclBox(g){
   var ex=g.excl||[],opts=g.members.map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'}).join('');
   return '<div style="margin-top:12px"><div class="sub">Кто не должен дарить друг другу (например, муж и жена):</div>'+
     ex.map(function(e){return '<div class="ex"><span>'+esc(nameOf(g,e.a))+' ↔ '+esc(nameOf(g,e.b))+'</span><button class="x" data-ex="'+esc(e.a)+','+esc(e.b)+'" title="Убрать">×</button></div>'}).join('')+
-    '<div class="exrow"><select id="exA">'+opts+'</select><span>↔</span><select id="exB">'+opts+'</select><button class="btn sec" id="bEx">+</button></div></div>';
+    '<div class="exrow"><select id="exA">'+opts+'</select><span>↔</span><select id="exB">'+opts.replace('<option value="'+esc(g.members[1].id)+'">','<option value="'+esc(g.members[1].id)+'" selected>')+'</select><button class="btn sec" id="bEx">+</button></div></div>';
 }
 function guessCard(g){
   var st=g.guess_stats||{n:0,ok:0},stx=st.n?'<div class="sub" style="margin-top:8px">Угадали '+st.ok+' из '+st.n+' попробовавших</div>':'';
@@ -324,11 +324,11 @@ function loadMy(){return call('state').then(function(r){S.my=r.my||[];if(S.view=
 /* ---------- живое лобби (приём Kahoot): новые участники появляются сами, переписка подтягивается ---------- */
 var DIRTY=false,LT=null;
 document.addEventListener('input',function(e){if(e.target.matches&&e.target.matches('input,textarea')&&S.view!=='home'){DIRTY=true;try{tg.enableClosingConfirmation()}catch(x){}}});
-function sig(g){return [g.status,g.members.length,g.members.filter(function(m){return m.wish}).length,(g.to_target||[]).length,(g.from_santa||[]).length,g.closed_target,g.closed_santa].join('|')}
+function sig(g){return [g.status,g.members.length,g.members.filter(function(m){return m.wish}).length,(g.to_target||[]).length,(g.from_santa||[]).length,g.closed_target,g.closed_santa,g.guess_open,(g.excl||[]).length,(g.guess_stats||{}).n].join('|')}
 function live(){clearTimeout(LT);if(S.view!=='game'||!S.game||!S.game.is_member)return;LT=setTimeout(pull,S.game.status==='drawn'?20000:8000)}
 function pull(){
   var g=S.game;if(S.view!=='game'||!g||document.hidden)return live();
-  var a=document.activeElement;if(DIRTY||(a&&a.matches&&a.matches('input,textarea'))||$('rv')||$('dw'))return live();
+  var a=document.activeElement;if(DIRTY||(a&&a.matches&&a.matches('input,textarea,select'))||$('rv')||$('dw'))return live();
   call('game',{code:g.code},true).then(function(r){
     if(S.view!=='game'||!S.game||S.game.code!==g.code)return;
     var ng=r.game;if(!ng||sig(ng)===sig(S.game))return live();
