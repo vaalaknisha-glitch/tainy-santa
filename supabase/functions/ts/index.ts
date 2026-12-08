@@ -147,6 +147,31 @@ async function api(req: Request) {
         dm(p.tg, `🎅 Жеребьёвка в игре «${esc(r.title)}» прошла!\n\nТвой получатель спрятан в подарке 🎁 Открой его, чтобы узнать, кому ты даришь. Там же его желания и анонимный чат.`, code, '🎁 Открыть подарок', [{ text: 'Не открывается? Показать текстом', callback_data: 't:' + code }]).catch(() => false)));
       if (i + 20 < list.length) await new Promise((res) => setTimeout(res, 1100));
     }
+  } else if (op === 'invite') {
+    // Картинка-приглашение: готовим сообщение для tg.shareMessage (Bot API 8.0)
+    const g = await rpc('ts_game', { p_tg: u.id, p_code: code });
+    if (g.error) return fail(g);
+    if (!g.is_member) return json({ error: 'not_member' }, 409);
+    const link = await gameLink(code);
+    const when = g.xdate ? String(g.xdate).split('-').reverse().join('.') : '';
+    const caption = `🎄 ${u.name} зовёт тебя в Тайного Санту «${g.title}»${g.budget ? '\nБюджет: ' + g.budget : ''}${when ? '\nОбмен подарками: ' + when : ''}\n\nЖми кнопку, вступай и напиши, что хочешь получить.`;
+    const img = APP_URL + 'brand/invite.jpg';
+    const r = await tg('savePreparedInlineMessage', { user_id: u.id, result: { type: 'photo', id: 'i' + code + (Date.now() % 100000), photo_url: img, thumbnail_url: img, caption,
+      reply_markup: { inline_keyboard: [[{ text: '🎁 Вступить в игру', url: link }]] } }, allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true, allow_bot_chats: false });
+    if (r.ok) return json({ ok: true, prepared: r.result.id, link });
+    console.error('invite', r.description);
+    return json({ ok: false, link, text: caption });  // клиент делает запасной t.me/share/url
+  } else if (op === 'nudge') {
+    const r = await rpc('ts_nudge', { p_tg: u.id, p_code: code });
+    if (r.error) return fail(r);
+    let sent = 0;
+    const to = (r.to || []) as number[];
+    for (let i = 0; i < to.length; i += 20) {
+      const ok = await Promise.all(to.slice(i, i + 20).map((t) => dm(t, `✍️ Организатор игры «${esc(r.title)}» просит написать желание: так твоему Тайному Санте будет проще выбрать подарок.`, code, '✍️ Написать желание').catch(() => false)));
+      sent += ok.filter(Boolean).length;
+      if (i + 20 < to.length) await new Promise((res) => setTimeout(res, 1100));
+    }
+    return json({ ok: true, n: r.n, sent, game: await rpc('ts_game', { p_tg: u.id, p_code: code }) });
   } else if (op === 'report') {
     const r = await rpc('ts_report_pair', { p_tg: u.id, p_code: code, p_kind: b.kind === 'a' ? 'a' : 'q' });
     if (r.error) return fail(r);
