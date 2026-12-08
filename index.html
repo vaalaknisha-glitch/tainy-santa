@@ -117,7 +117,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08i';
+var BUILD='2026-12-08j';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -204,7 +204,7 @@ function renderCreate(){
   h+='<label for="fD">Дата обмена подарками</label><input id="fD" type="date">';
   h+='<label for="fW">Твоё желание (можно позже)</label><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо"></textarea><div class="sub" style="margin-top:6px">Адрес и телефон сюда не пиши: Санта видит только желания.</div>';
   h+='<button class="btn" id="bCreate">Создать и позвать людей</button></div>';
-  app.innerHTML=h;
+  app.innerHTML=h;wishIdeas();
   $('bBack').onclick=function(){S.view='home';render()};
   var d=new Date();$('fD').min=d.toISOString().slice(0,10);
   app.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){$('fB').value=c.getAttribute('data-b');app.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===c)})}});
@@ -255,7 +255,7 @@ function renderGame(){
   if(g.is_member&&!g.is_owner&&!drawn)h+='<button class="btn ghost" id="bLeave">Выйти из игры</button>';
   if(drawn)h+='<button class="btn sec" id="bNew2">🎄 Устроить ещё одну игру</button>';
   app.innerHTML=h+foot();
-  bind();
+  bind();wishIdeas();
   if(g.is_member&&drawn&&g.target&&!seen(g.code))reveal(g);
   live();
 }
@@ -356,6 +356,15 @@ function shuffleAnim(members){
       setTimeout(function(){d.remove();cb()},900)},w)},
     stop:function(){stop=true;d.remove()}};
 }
+
+/* подсказки желаний (приём Elfster/Ozon: готовые варианты вместо пустого поля), тап добавляет в текст */
+var IDEAS=['📚 книга','🧦 тёплые носки','🍫 сладкое','☕ кружка','🕯 свеча','🎲 настолка','🧴 уход','🎁 сертификат','🙅 без алкоголя','🎨 что-то своими руками'];
+function wishIdeas(){var w=$('fW');if(!w||w.dataset.ideas)return;w.dataset.ideas=1;var d=document.createElement('div');d.className='chips';
+  d.innerHTML=IDEAS.map(function(t){return '<button type="button" class="chip" data-idea="'+esc(t.replace(/^\S+\s/,''))+'">'+esc(t)+'</button>'}).join('');
+  w.insertAdjacentElement('afterend',d);
+  d.onclick=function(e){var b=e.target.closest('[data-idea]');if(!b)return;var t=b.getAttribute('data-idea'),v=w.value.trim();
+    if(v.toLowerCase().indexOf(t)>=0)return;w.value=v?v+(/[,.!]$/.test(v)?' ':', ')+t:t.charAt(0).toUpperCase()+t.slice(1);b.classList.add('on');
+    w.dispatchEvent(new Event('input',{bubbles:true}))}}
 
 /* ---------- раскрытие «кому дарю» ---------- */
 function seen(c){try{return localStorage.getItem('ts_rv_'+c)==='1'}catch(e){return false}}
