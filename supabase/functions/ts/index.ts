@@ -133,7 +133,7 @@ async function api(req: Request) {
     const list = (r.pairs || []).filter((p: any) => p.dm);
     for (let i = 0; i < list.length; i += 20) {
       await Promise.all(list.slice(i, i + 20).map((p: any) =>
-        dm(p.tg, `🎅 Жеребьёвка в игре «${esc(r.title)}» проведена!\n\nТы Тайный Санта для: <b>${esc(p.to)}</b>\n\nОткрой игру, чтобы посмотреть список желаний и задать анонимный вопрос.`, code, '🎁 Кому я дарю').catch(() => false)));
+        dm(p.tg, `🎅 Жеребьёвка в игре «${esc(r.title)}» прошла!\n\nТвой получатель спрятан в подарке 🎁 Открой его, чтобы узнать, кому ты даришь. Там же его желания и анонимный чат.`, code, '🎁 Открыть подарок').catch(() => false)));
       if (i + 20 < list.length) await new Promise((res) => setTimeout(res, 1100));
     }
   } else if (op === 'report') {
