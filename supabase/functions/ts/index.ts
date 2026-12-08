@@ -163,7 +163,7 @@ async function api(req: Request) {
     const link = await gameLink(code);
     const when = g.xdate ? String(g.xdate).split('-').reverse().join('.') : '';
     const caption = `🎄 ${u.name} зовёт тебя в Тайного Санту «${g.title}»${g.budget ? '\nБюджет: ' + g.budget : ''}${when ? '\nОбмен подарками: ' + when : ''}\n\nЖми кнопку, вступай и напиши, что хочешь получить.`;
-    const img = APP_URL + 'brand/invite.jpg?v=2';
+    const img = APP_URL + 'brand/invite.jpg?v=3';
     const r = await tg('savePreparedInlineMessage', { user_id: u.id, result: { type: 'photo', id: 'i' + code + (Date.now() % 100000), photo_url: img, thumbnail_url: img, caption,
       reply_markup: { inline_keyboard: [[{ text: '🎁 Вступить в игру', url: link }]] } }, allow_user_chats: true, allow_group_chats: true, allow_channel_chats: true, allow_bot_chats: false });
     if (r.ok) return json({ ok: true, prepared: r.result.id, link });

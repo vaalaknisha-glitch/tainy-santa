@@ -118,7 +118,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08o';
+var BUILD='2026-12-08p';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -221,7 +221,7 @@ function renderCreate(){
   $('bCreate').onclick=function(){
     var t=$('fT').value.trim();if(!t){toast('Напиши название');return}
     busy(this,call('create',{title:t,budget:$('fB').value.trim(),xdate:$('fD').value,wish:$('fW').value.trim()})).then(function(r){
-      haptic();S.game=r.game;S.link=r.link;S.view='game';render();loadMy();if(S.dm===false)askDM(function(){setTimeout(share,350)});else setTimeout(share,400)});
+      haptic();S.game=r.game;S.link=r.link;S.view='game';render();window.scrollTo(0,0);loadMy();if(S.dm===false)askDM(function(){setTimeout(share,350)});else setTimeout(share,400)});
   };
 }
 /* Приглашение картинкой с кнопкой (shareMessage, Bot API 8.0); при любой ошибке — прежняя ссылка */
