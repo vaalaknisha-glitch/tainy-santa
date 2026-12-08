@@ -117,7 +117,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08l';
+var BUILD='2026-12-08m';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -372,9 +372,11 @@ var IDEAS=['📚 книга','🧦 тёплые носки','🍫 сладкое
 function nudgeBtn(){var g=S.game;if(!g||!g.is_owner||g.status==='drawn')return;
   var left=g.members.filter(function(m){return !m.wish&&!m.owner}).length;if(!left)return;
   var pr=app.querySelector('.prog');if(!pr)return;var b=document.createElement('button');b.className='btn ghost';b.id='bNudge';b.style.cssText='font-size:14px;padding:8px;margin-top:6px';
-  b.textContent='🔔 Напомнить '+plural(left,'участнику','участникам','участникам')+' без желания';pr.insertAdjacentElement('afterend',b);
-  b.onclick=function(){busy(b,call('nudge',{code:g.code})).then(function(r){if(r.game){S.game=r.game;render()}haptic();sfx('send');
-    toast(r.sent?'Напомнили: '+plural(r.sent,'человек','человека','человек')+(r.sent<r.n?', остальным бот не может писать':''):'Никому не дошло: бот ещё не открыт у этих участников')})}}
+  var done=(S.nudged||{})[g.code];b.textContent=done||'🔔 Напомнить '+plural(left,'участнику','участникам','участникам')+' без желания';pr.insertAdjacentElement('afterend',b);
+  if(done){b.disabled=true;return}
+  function mark(t){S.nudged=S.nudged||{};S.nudged[g.code]=t}
+  b.onclick=function(){busy(b,call('nudge',{code:g.code})).then(function(r){mark('✓ Напомнили сегодня'+(r.n?' (дошло: '+(r.sent||0)+' из '+r.n+')':''));if(r.game)S.game=r.game;render();haptic();sfx('send');
+    toast(r.sent?'Напомнили: '+plural(r.sent,'человек','человека','человек')+(r.sent<r.n?', остальным бот не может писать':''):'Никому не дошло: бот ещё не открыт у этих участников')},function(e){if(e&&e.code==='nudged_today'){mark('✓ Сегодня уже напоминали');render()}})}}
 function wishIdeas(){var w=$('fW');if(!w||w.dataset.ideas)return;w.dataset.ideas=1;var d=document.createElement('div');d.className='chips';
   d.innerHTML=IDEAS.map(function(t){return '<button type="button" class="chip" data-idea="'+esc(t.replace(/^\S+\s/,''))+'">'+esc(t)+'</button>'}).join('');
   w.insertAdjacentElement('afterend',d);
