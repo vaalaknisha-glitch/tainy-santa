@@ -65,9 +65,11 @@ async function hookSecret() { return hex(new Uint8Array(await crypto.subtle.dige
 const esc = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const gameLink = async (code: string) => `https://t.me/${await botName()}?startapp=g_${code}`;
 // Сообщение в личку; если пользователь заблокировал бота — помечаем, чтобы больше не слать
-async function dm(to: number, text: string, code: string, btn: string) {
+async function dm(to: number, text: string, code: string, btn: string, extra?: any[]) {
+  const kb: any[] = [[{ text: btn, url: await gameLink(code) }]];
+  if (extra) kb.push(extra);
   const r = await tg('sendMessage', { chat_id: to, text, parse_mode: 'HTML', link_preview_options: { is_disabled: true },
-    reply_markup: { inline_keyboard: [[{ text: btn, url: await gameLink(code) }]] } });
+    reply_markup: { inline_keyboard: kb } });
   if (!r.ok && r.error_code === 403) await rpc('ts_set_dm', { p_tg: to, p_ok: false }).catch(() => null);
   return !!r.ok;
 }
@@ -133,7 +135,7 @@ async function api(req: Request) {
     const list = (r.pairs || []).filter((p: any) => p.dm);
     for (let i = 0; i < list.length; i += 20) {
       await Promise.all(list.slice(i, i + 20).map((p: any) =>
-        dm(p.tg, `🎅 Жеребьёвка в игре «${esc(r.title)}» прошла!\n\nТвой получатель спрятан в подарке 🎁 Открой его, чтобы узнать, кому ты даришь. Там же его желания и анонимный чат.`, code, '🎁 Открыть подарок').catch(() => false)));
+        dm(p.tg, `🎅 Жеребьёвка в игре «${esc(r.title)}» прошла!\n\nТвой получатель спрятан в подарке 🎁 Открой его, чтобы узнать, кому ты даришь. Там же его желания и анонимный чат.`, code, '🎁 Открыть подарок', [{ text: 'Не открывается? Показать текстом', callback_data: 't:' + code }]).catch(() => false)));
       if (i + 20 < list.length) await new Promise((res) => setTimeout(res, 1100));
     }
   } else if (op === 'report') {
@@ -159,6 +161,21 @@ async function hook(req: Request) {
   if (cm && cm.chat?.type === 'private') {
     const st = cm.new_chat_member?.status;
     await rpc('ts_set_dm', { p_tg: cm.from.id, p_ok: st === 'member' }).catch(() => null);
+    return new Response('ok');
+  }
+  // Запасной путь, если Mini App не грузится: показать получателя текстом
+  const cq = up.callback_query;
+  if (cq) {
+    const d = String(cq.data || '');
+    if (/^t:[a-z0-9]{8}$/.test(d)) {
+      const g = await rpc('ts_game', { p_tg: cq.from.id, p_code: d.slice(2) }).catch(() => null);
+      const t = g && !g.error && g.target;
+      if (t) {
+        await tg('sendMessage', { chat_id: cq.from.id, parse_mode: 'HTML', link_preview_options: { is_disabled: true },
+          text: `🎁 Игра «${esc(g.title)}»\n\nТы Тайный Санта для: <b>${esc(t.name)}</b>${t.username ? ' (@' + esc(t.username) + ')' : ''}\n\nЖелание: ${t.wish ? esc(t.wish) : 'пока не написано'}\n\n🤫 Никому не говори. Анонимные вопросы — в приложении игры.` });
+        await tg('answerCallbackQuery', { callback_query_id: cq.id });
+      } else await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Жеребьёвки в этой игре для тебя нет', show_alert: true });
+    } else await tg('answerCallbackQuery', { callback_query_id: cq.id });
     return new Response('ok');
   }
   const m = up.message;
@@ -202,7 +219,7 @@ async function avatar() {
 async function setup(origin: string) {
   if (!TOKEN) return json({ error: 'no_token' }, 500);
   const url = `${origin}/functions/v1/ts/hook`;
-  const a = await tg('setWebhook', { url, secret_token: await hookSecret(), allowed_updates: ['message', 'my_chat_member'], drop_pending_updates: true });
+  const a = await tg('setWebhook', { url, secret_token: await hookSecret(), allowed_updates: ['message', 'my_chat_member', 'callback_query'], drop_pending_updates: true });
   const b = await tg('setMyCommands', { commands: [{ command: 'start', description: 'Создать игру' }, { command: 'help', description: 'Как играть' }] });
   const c = await tg('setMyDescription', { description: DESC });
   const d = await tg('setMyShortDescription', { short_description: SHORT });
