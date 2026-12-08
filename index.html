@@ -117,7 +117,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08k';
+var BUILD='2026-12-08l';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -152,7 +152,7 @@ function sfx(k,i){if(!SND_ON)return;var a=actx();if(!a)return;var t=a.currentTim
 function toggleSnd(){SND_ON=!SND_ON;try{localStorage.setItem('ts_snd',SND_ON?'1':'0')}catch(e){}if(SND_ON)sfx('ok');var b=$('bSnd');if(b)b.textContent=sndLabel()}
 function sndLabel(){return SND_ON?'🔊 Звук включён':'🔇 Звук выключен'}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.btn,.game,.back,.x,.chip');if(!b||b.disabled)return;if(b.classList.contains('chip')){try{tg.HapticFeedback.selectionChanged()}catch(x){}}else tap('light')},true);
-var ERR={excl:'С такими исключениями жеребьёвка не сходится. Убери одно из них',guess_closed:'Угадывать можно после даты обмена',guessed:'Ты уже угадывал',bad_pair:'Выбери двух разных участников',not_found:'Игра не найдена или удалена',drawn:'Жеребьёвка уже прошла',full:'В игре уже 100 участников',few:'Нужно минимум 3 участника',
+var ERR={nudged_today:'Сегодня уже напоминали, завтра можно снова',no_one:'Желания уже написали все',excl:'С такими исключениями жеребьёвка не сходится. Убери одно из них',guess_closed:'Угадывать можно после даты обмена',guessed:'Ты уже угадывал',bad_pair:'Выбери двух разных участников',not_found:'Игра не найдена или удалена',drawn:'Жеребьёвка уже прошла',full:'В игре уже 100 участников',few:'Нужно минимум 3 участника',
   not_owner:'Это может только организатор',owner_cant_leave:'Организатор не может выйти, только удалить игру',too_many:'Слишком много игр за сутки',
   no_title:'Напиши название',limit:'Слишком много сообщений, попробуй завтра',empty:'Пустое сообщение',not_drawn:'Жеребьёвки ещё не было',
   not_member:'Ты не в этой игре',blocked:'Переписка закрыта после жалобы',auth:'Открой игру заново из Telegram',server:'Ошибка сервера, попробуй ещё раз'};
@@ -214,7 +214,16 @@ function renderCreate(){
       haptic();askDM();S.game=r.game;S.link=r.link;S.view='game';render();loadMy();setTimeout(share,400)});
   };
 }
+/* Приглашение картинкой с кнопкой (shareMessage, Bot API 8.0); при любой ошибке — прежняя ссылка */
 function share(){
+  var g=S.game;if(!g||!S.link)return;
+  if(!(tg&&tg.shareMessage&&tg.isVersionAtLeast&&tg.isVersionAtLeast('8.0'))||S.noInvite)return shareLink();
+  var b=$('bShare');busy(b,call('invite',{code:g.code},true)).then(function(r){
+    if(r.ok&&r.prepared){try{tg.shareMessage(r.prepared,function(sent){if(sent){haptic();sfx('ok');toast('Приглашение отправлено')}});return}catch(e){}}
+    if(r.link&&r.text){try{tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(r.link)+'&text='+encodeURIComponent(r.text));return}catch(e){}}
+    shareLink()},function(){S.noInvite=1;shareLink()});
+}
+function shareLink(){
   var g=S.game;if(!g||!S.link)return;
   var text='🎅 Играем в Тайного Санту «'+g.title+'»'+(g.budget?', бюджет '+g.budget:'')+(g.xdate?', обмен '+fmtDate(g.xdate):'')+'. Жми, вступай и пиши, что хочешь получить!';
   var u='https://t.me/share/url?url='+encodeURIComponent(S.link)+'&text='+encodeURIComponent(text);
@@ -255,7 +264,7 @@ function renderGame(){
   if(g.is_member&&!g.is_owner&&!drawn)h+='<button class="btn ghost" id="bLeave">Выйти из игры</button>';
   if(drawn)h+='<button class="btn sec" id="bNew2">🎄 Устроить ещё одну игру</button>';
   app.innerHTML=h+foot();
-  bind();wishIdeas();
+  bind();wishIdeas();nudgeBtn();
   if(g.is_member&&drawn&&g.target&&!seen(g.code))reveal(g);
   live();
 }
@@ -359,6 +368,13 @@ function shuffleAnim(members){
 
 /* подсказки желаний (приём Elfster/Ozon: готовые варианты вместо пустого поля), тап добавляет в текст */
 var IDEAS=['📚 книга','🧦 тёплые носки','🍫 сладкое','☕ кружка','🕯 свеча','🎲 настолка','🧴 уход','🎁 сертификат','🙅 без алкоголя','🎨 что-то своими руками'];
+/* Напоминание тем, кто не написал желание (приём Elfster), только организатор до жеребьёвки, раз в сутки */
+function nudgeBtn(){var g=S.game;if(!g||!g.is_owner||g.status==='drawn')return;
+  var left=g.members.filter(function(m){return !m.wish&&!m.owner}).length;if(!left)return;
+  var pr=app.querySelector('.prog');if(!pr)return;var b=document.createElement('button');b.className='btn ghost';b.id='bNudge';b.style.cssText='font-size:14px;padding:8px;margin-top:6px';
+  b.textContent='🔔 Напомнить '+plural(left,'участнику','участникам','участникам')+' без желания';pr.insertAdjacentElement('afterend',b);
+  b.onclick=function(){busy(b,call('nudge',{code:g.code})).then(function(r){if(r.game){S.game=r.game;render()}haptic();sfx('send');
+    toast(r.sent?'Напомнили: '+plural(r.sent,'человек','человека','человек')+(r.sent<r.n?', остальным бот не может писать':''):'Никому не дошло: бот ещё не открыт у этих участников')})}}
 function wishIdeas(){var w=$('fW');if(!w||w.dataset.ideas)return;w.dataset.ideas=1;var d=document.createElement('div');d.className='chips';
   d.innerHTML=IDEAS.map(function(t){return '<button type="button" class="chip" data-idea="'+esc(t.replace(/^\S+\s/,''))+'">'+esc(t)+'</button>'}).join('');
   w.insertAdjacentElement('afterend',d);
