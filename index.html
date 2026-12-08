@@ -117,9 +117,9 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08f';
+var BUILD='2026-12-08g';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
-var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
+var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot', NOMERA='https://t.me/zolotnomer_bot?startapp=s_santa';
 var tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){try{tg.ready();tg.expand();tg.setHeaderColor('#0d1526');tg.setBackgroundColor('#0d1526')}catch(e){}
   try{if(tg.isVersionAtLeast&&tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes()}catch(e){}}
@@ -173,7 +173,7 @@ function daysLeft(d){if(!d)return null;var t=new Date();t.setHours(0,0,0,0);var 
 function cdText(d){var n=daysLeft(d);if(n==null||n<0)return '';if(n===0)return '🎉 обмен сегодня!';if(n===1)return '⏳ обмен завтра';return '⏳ до обмена '+plural(n,'день','дня','дней')}
 function plural(n,a,b,c){var x=n%10,y=n%100;return n+' '+(x===1&&y!==11?a:x>=2&&x<=4&&(y<10||y>=20)?b:c)}
 var LOGO='<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="26" width="48" height="32" rx="5" fill="#d8423a"/><rect x="4" y="18" width="56" height="12" rx="4" fill="#e8574e"/><rect x="28" y="18" width="8" height="40" fill="#f2c14e"/><path d="M32 18c-6-10-18-10-16-2 1 4 10 3 16 2zM32 18c6-10 18-10 16-2-1 4-10 3-16 2z" fill="#f2c14e"/><circle cx="50" cy="10" r="2" fill="#fff"/><circle cx="12" cy="8" r="1.5" fill="#fff"/></svg>';
-function foot(){return '<div class="foot">Ещё наши игры: <a href="#" data-open="'+CHANNEL+'">канал «Игры в Telegram»</a> · <a href="#" data-open="'+HOUSE+'">«Старый дом»</a><br><button class="snd" id="bSnd" data-snd="1">'+sndLabel()+'</button></div>'}
+function foot(){return '<div class="foot">Ещё наши игры: <a href="#" data-open="'+CHANNEL+'">канал «Игры в Telegram»</a> · <a href="#" data-open="'+HOUSE+'">«Старый дом»</a> · <a href="#" data-open="'+NOMERA+'">«Золотые номера»</a><br><button class="snd" id="bSnd" data-snd="1">'+sndLabel()+'</button></div>'}
 
 /* ---------- экраны ---------- */
 function render(){
@@ -253,7 +253,7 @@ function renderGame(){
     h+='<button class="btn ghost" id="bDel">Удалить игру</button>';
   }
   if(g.is_member&&!g.is_owner&&!drawn)h+='<button class="btn ghost" id="bLeave">Выйти из игры</button>';
-  if(drawn)h+='<button class="btn sec" id="bNew2">🎄 Устроить ещё одну игру</button>';
+  if(drawn)h+='<button class="btn sec" id="bNew2">🎄 Устроить ещё одну игру</button><div class="foot" style="margin-top:14px">Пока ждёшь обмена: собери красивый номер в <a href="#" data-open="'+NOMERA+'">«Золотых номерах»</a></div>';
   app.innerHTML=h+foot();
   bind();
   if(g.is_member&&drawn&&g.target&&!seen(g.code))reveal(g);
