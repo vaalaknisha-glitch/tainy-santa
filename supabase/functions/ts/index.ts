@@ -74,6 +74,14 @@ async function dm(to: number, text: string, code: string, btn: string, extra?: a
   return !!r.ok;
 }
 
+// Может ли бот писать человеку (нажимал /start или разрешил в приложении); клиент показывает шаг «Разреши боту писать»
+async function canDm(id: number) {
+  const h: Record<string, string> = { apikey: KEY };
+  if (KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + KEY;
+  const r = await fetch(`${SB}/rest/v1/ts_users?tg=eq.${id}&select=can_dm`, { headers: h }).catch(() => null);
+  const j = r && r.ok ? await r.json() : null;
+  return Array.isArray(j) && j.length ? !!j[0].can_dm : null;
+}
 // ---------- приложение ----------
 const CODE = /^[a-z0-9]{8}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -92,10 +100,10 @@ async function api(req: Request) {
     const src = /^s_[a-z0-9]{1,12}$/.test(u.start) ? u.start : null;
     await rpc('ts_touch', { p_tg: u.id, p_name: u.name, p_username: u.username || null, p_src: src });
     const g = /^g_[a-z0-9]{8}$/.test(u.start) ? u.start.slice(2) : null;
-    const [my, game] = await Promise.all([rpc('ts_my', { p_tg: u.id }), g ? rpc('ts_game', { p_tg: u.id, p_code: g }) : null]);
-    return json({ my, game, bot: await botName(), me: u.name });
+    const [my, game, dm] = await Promise.all([rpc('ts_my', { p_tg: u.id }), g ? rpc('ts_game', { p_tg: u.id, p_code: g }) : null, canDm(u.id)]);
+    return json({ my, game, dm, bot: await botName(), me: u.name });
   }
-  if (op === 'dm') { await rpc('ts_set_dm', { p_tg: u.id, p_ok: !!b.ok }); return json({ ok: true }); }
+  if (op === 'dm') { await rpc('ts_set_dm', { p_tg: u.id, p_ok: !!b.ok }); return json({ ok: true, dm: !!b.ok }); }
   if (op === 'create') {
     const d = DATE.test(String(b.xdate || '')) ? String(b.xdate) : null;
     const r = await rpc('ts_create', { p_tg: u.id, p_title: str(b.title, 60), p_budget: str(b.budget, 40), p_date: d, p_wish: str(b.wish, 600) ?? '' });

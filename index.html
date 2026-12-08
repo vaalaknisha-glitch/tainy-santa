@@ -27,6 +27,7 @@ h2{font-size:19px;margin:0 0 10px;font-weight:750}
 .btn:active{background:var(--red2)}
 .btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
 .btn.gold{background:var(--gold);color:#3a2600}
+.card.dmc{border:1px solid var(--red)}.card.solo{border:1px solid var(--gold)}
 .btn.ghost{background:transparent;color:var(--mut);font-weight:500;font-size:15px;padding:10px}
 .btn[disabled]{opacity:.5}
 label{display:block;font-size:14px;color:var(--mut);margin:12px 0 6px}
@@ -117,7 +118,7 @@ textarea{min-height:92px;resize:vertical}
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-08n';
+var BUILD='2026-12-08o';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -164,7 +165,13 @@ function call(op,args,quiet){
 }
 function busy(btn,p){if(btn){btn.disabled=true;btn.classList.add('busy')}function done(){if(btn){btn.disabled=false;btn.classList.remove('busy')}}return p.then(function(r){done();return r},function(e){done();throw e})}
 /* Разрешение боту писать в личку: нужно, чтобы прислать результат жеребьёвки и вопросы */
-function askDM(){try{if(tg.requestWriteAccess)tg.requestWriteAccess(function(ok){call('dm',{ok:!!ok}).catch(function(){})})}catch(e){}}
+function askDM(cb){var done=false;function fin(ok){if(done)return;done=true;if(cb)cb(ok)}
+  try{if(tg.requestWriteAccess&&tg.isVersionAtLeast&&tg.isVersionAtLeast('6.9')){setTimeout(function(){fin(null)},20000);tg.requestWriteAccess(function(ok){S.dm=!!ok;call('dm',{ok:!!ok},true).catch(function(){});if(S.view==='game'&&S.game)render();fin(ok)});return}}catch(e){}
+  fin(null)}
+/* запасной путь, если requestWriteAccess недоступен или отклонён: открыть чат с ботом (/start тоже даёт право писать) */
+function dmViaChat(){S.dm=true;try{tg.openTelegramLink('https://t.me/'+(S.bot||'tainy_santa_igra_bot')+'?start=dm')}catch(e){}render()}
+function dmCard(g){if(!g.is_member||S.dm!==false)return '';
+  return '<div class="card dmc"><h2>🔔 Разреши боту написать тебе</h2><div class="sub">Иначе не узнаешь, кому даришь, и не получишь вопросы от Санты. Это одно нажатие, спама не будет.</div><button class="btn" id="bDm">Разрешить сообщения</button></div>'}
 
 var COLORS=['#d8423a','#4fb286','#e08a2c','#5b7fd6','#a55bd6','#2aa3a3','#c9497b','#7d9a3a'];
 function ava(name,i){var ch=String(name||'?').trim().charAt(0).toUpperCase()||'?';return '<div class="ava" style="background:'+COLORS[i%COLORS.length]+'">'+esc(ch)+'</div>'}
@@ -187,13 +194,16 @@ function render(){
 }
 function renderHome(){
   var h='<div class="hero">'+LOGO+'<div><h1>Тайный Санта</h1><div class="sub">он же Тайный Дед Мороз. Жеребьёвка подарков прямо в Telegram</div></div></div>';
-  h+='<button class="btn" id="bNew">🎄 Создать игру</button>';
+  h+='<button class="btn" id="bNew">🎄 Создать игру</button><button class="btn sec" id="bHave">🔗 У меня есть ссылка от друга</button>';
+  if(S.haveOpen)h+='<div class="card"><div class="sub">Проще всего нажать ссылку прямо в чате, игра откроется сама. Или вставь её сюда:</div><div class="row"><input id="fL" placeholder="Ссылка или код игры" autocomplete="off"><button class="btn" id="bGo">➤</button></div></div>';
   if(S.my.length){h+='<div class="card"><h2>Мои игры</h2>';S.my.forEach(function(g){
     h+='<div class="game" data-code="'+esc(g.code)+'"><div><b>'+esc(g.title)+'</b><div class="sub">'+plural(g.count,'участник','участника','участников')+(g.xdate?' · обмен '+fmtDate(g.xdate):'')+(g.owner?' · ты организатор':'')+'</div></div>'+
       '<span class="tag '+(g.status==='drawn'?'ok':'')+'">'+(g.status==='drawn'?'жеребьёвка ✓':'набор')+'</span></div>'});h+='</div>'}
   h+='<div class="card"><h2>Как это работает</h2><ol class="steps"><li>Создай игру: название, бюджет, дата обмена.</li><li>Кинь ссылку в чат друзей, коллег, класса или семьи.</li><li>Все вступают и пишут, что хотят получить.</li><li>Жми «Жеребьёвка»: каждому придёт, кому он дарит.</li><li>Спроси получателя анонимно, если не знаешь, что подарить.</li></ol></div>';
   app.innerHTML=h+foot();
   $('bNew').onclick=function(){S.view='create';render()};
+  $('bHave').onclick=function(){S.haveOpen=!S.haveOpen;render();var f=$('fL');if(f)f.focus()};
+  if($('bGo'))$('bGo').onclick=function(){var v=$('fL').value.trim(),m=v.match(/g_([a-z0-9]{8})/i)||v.match(/^([a-z0-9]{8})$/i);if(!m){toast('Не похоже на ссылку игры');haptic('error');return}S.haveOpen=false;openGame(m[1].toLowerCase())};
   app.querySelectorAll('.game').forEach(function(el){el.onclick=function(){openGame(el.getAttribute('data-code'))}});
 }
 var BUDGETS=['до 500 ₽','до 1000 ₽','до 1500 ₽','до 3000 ₽','без лимита'];
@@ -211,7 +221,7 @@ function renderCreate(){
   $('bCreate').onclick=function(){
     var t=$('fT').value.trim();if(!t){toast('Напиши название');return}
     busy(this,call('create',{title:t,budget:$('fB').value.trim(),xdate:$('fD').value,wish:$('fW').value.trim()})).then(function(r){
-      haptic();askDM();S.game=r.game;S.link=r.link;S.view='game';render();loadMy();setTimeout(share,400)});
+      haptic();S.game=r.game;S.link=r.link;S.view='game';render();loadMy();if(S.dm===false)askDM(function(){setTimeout(share,350)});else setTimeout(share,400)});
   };
 }
 /* Приглашение картинкой с кнопкой (shareMessage, Bot API 8.0); при любой ошибке — прежняя ссылка */
@@ -249,7 +259,9 @@ function renderGame(){
     h+=guessCard(g);
   }
   if(g.is_member){
-    if(!drawn)h+='<button class="btn gold" id="bShare">📨 Позвать людей в игру</button><button class="btn ghost" id="bCopy">Скопировать ссылку</button>';
+    h+=dmCard(g);
+    if(!drawn&&g.is_owner&&g.members.length<3)h+='<div class="card solo"><h2>'+(g.members.length===1?'Пока в игре только ты':'Нужен ещё один человек')+'</h2><div class="sub">Отправь приглашение в общий чат: семья, друзья, работа или класс. Люди нажмут кнопку, вступят и напишут желания. Для жеребьёвки нужно минимум 3 человека.</div><button class="btn gold" id="bShare">📨 Позвать друзей</button><button class="btn ghost" id="bCopy">Скопировать ссылку</button></div>';
+    else if(!drawn)h+='<button class="btn gold" id="bShare">📨 Позвать людей в игру</button><button class="btn ghost" id="bCopy">Скопировать ссылку</button>';
     h+='<div class="card"><h2>Моё желание</h2><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо">'+esc(g.my_wish||'')+'</textarea><div class="sub" style="margin-top:6px">Адрес и телефон сюда не пиши: Санта видит только желания.</div><button class="btn sec" id="bWish">Сохранить</button></div>';
   }
   var nw=g.members.filter(function(m){return m.wish}).length;
@@ -301,7 +313,8 @@ function bind(){
   on('bNew',function(){S.view='create';render()});
   on('bNew2',function(){S.view='create';render()});
   on('bShare',share);on('bCopy',copy);
-  on('bJoin',function(){busy(this,call('join',{code:code,wish:$('fW').value.trim()})).then(function(r){haptic();askDM();S.game=r.game;render();loadMy();toast('Ты в игре! Ждём жеребьёвку');celebrate()})});
+  on('bJoin',function(){busy(this,call('join',{code:code,wish:$('fW').value.trim()})).then(function(r){haptic();S.game=r.game;render();loadMy();toast('Ты в игре! Ждём жеребьёвку');celebrate();if(S.dm===false)setTimeout(function(){askDM()},700)})});
+  on('bDm',function(){askDM(function(ok){if(ok!==true)dmViaChat()})});
   on('bWish',function(){busy(this,call('wish',{code:code,wish:$('fW').value.trim()})).then(function(r){S.game=r.game;haptic();sfx('ok');DIRTY=false;try{tg.disableClosingConfirmation()}catch(e){}toast('Сохранено')})});
   on('bDraw',function(){var b=this;confirmBox('Провести жеребьёвку? Новые участники после неё вступить не смогут.',function(){
     var anim=shuffleAnim(g.members);busy(b,call('draw',{code:code})).then(function(r){anim.done(function(){S.game=r.game;render();loadMy()})},function(){anim.stop()})})});
@@ -407,7 +420,7 @@ try{tg.BackButton.onClick(function(){var r=$('rv');if(r){r.remove();return}S.vie
 /* ---------- старт ---------- */
 if(!ONLINE)render();
 else call('state').then(function(r){
-  S.my=r.my||[];S.bot=r.bot;
+  S.my=r.my||[];S.bot=r.bot;if(typeof r.dm==='boolean')S.dm=r.dm;
   if(r.game&&!r.game.error){S.game=r.game;S.link='https://t.me/'+r.bot+'?startapp=g_'+r.game.code;S.view='game'}
   else if(r.game&&r.game.error)toast(ERR[r.game.error]||'Игра не найдена');
   render();
