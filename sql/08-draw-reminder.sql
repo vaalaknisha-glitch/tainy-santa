@@ -1,6 +1,11 @@
 -- 08: напоминание организатору провести жеребьёвку (игра не тянется, а дата обмена близко).
--- 1-е: за 3–7 дней до обмена (или через 3 дня после создания, если даты нет); 2-е: за 0–2 дня.
--- Только игры в наборе, где 3+ участника и организатор разрешил боту писать.
+-- Решение Ивана 09.12: через сутки после 3-го участника, не чаще раза в день. Максимум 3 DM:
+-- 1) через 24 ч после 3-го участника; 2) за 0–7 дней до обмена (без даты: через 3 дня после 1-го); 3) за 0–2 дня.
+-- Только игры в наборе, 3+ участника, организатор разрешил боту писать.
+create or replace function public.third_join(p_game bigint) returns timestamptz language sql stable set search_path = public as $$
+  select joined_at from ts_members where game_id = p_game order by joined_at offset 2 limit 1 $$;
+revoke all on function public.third_join(bigint) from public, anon, authenticated;
+grant execute on function public.third_join(bigint) to service_role;
 alter table public.ts_games add column if not exists drem_n int not null default 0;
 alter table public.ts_games add column if not exists drem_at timestamptz;
 
@@ -28,11 +33,14 @@ begin
      where g.status = 'open'
        and (select count(*) from ts_members m where m.game_id = g.id) >= 3
        and exists (select 1 from ts_users u where u.tg = g.owner and u.can_dm)
-       and ( (g.drem_n = 0 and ((g.xdate - t between 3 and 7) or (g.xdate is null and g.created_at < now() - interval '3 days')))
-          or (g.drem_n < 2 and g.xdate - t between 0 and 2 and (g.drem_at is null or g.drem_at < now() - interval '20 hours')) )
-    returning g.id, g.code, g.title, g.owner, g.xdate)
-  select coalesce(jsonb_agg(jsonb_build_object('code', x.code, 'title', x.title, 'owner', x.owner,
-           'days', x.xdate - t, 'n', (select count(*) from ts_members m where m.game_id = x.id))), '[]'::jsonb)
+       and ( (g.drem_n = 0 and (third_join(g.id) < now() - interval '24 hours'
+                                or (g.xdate - t <= 2 and third_join(g.id) < now() - interval '2 hours')))
+          or (g.drem_n = 1 and g.drem_at < now() - interval '20 hours'
+              and ((g.xdate - t between 0 and 7) or (g.xdate is null and g.drem_at < now() - interval '3 days')))
+          or (g.drem_n = 2 and g.drem_at < now() - interval '20 hours' and g.xdate - t between 0 and 2) )
+    returning g.id, g.code, g.title, g.owner, g.xdate, g.drem_n)
+  select coalesce(jsonb_agg(jsonb_build_object('code', x.code, 'title', x.title, 'owner', x.owner, 'stage', x.drem_n,
+           'days', x.xdate - t, 'stage', x.drem_n, 'n', (select count(*) from ts_members m where m.game_id = x.id))), '[]'::jsonb)
     into drw from x;
   return jsonb_build_object('rem', rem, 'guess', gss, 'draw', drw);
 end $$;
