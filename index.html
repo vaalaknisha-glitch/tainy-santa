@@ -176,6 +176,16 @@ body{background:radial-gradient(900px 420px at 50% -120px,#3a2350 0%,#1a1d3a 45%
 #dw .dm{width:170px;height:187px;position:relative;filter:drop-shadow(0 12px 20px #0009)}
 #dw .dm .dm-arm{animation-duration:.7s}
 @media (prefers-reduced-motion: reduce){.dm *,.hx .dm{animation:none!important}}
+/* раскрытие как в мобильных играх: подарок подпрыгивает, сжимается и «выстреливает» крышкой, звёзды разлетаются */
+#rv .gift{animation:hop 1.8s ease-in-out infinite}
+@keyframes hop{0%,55%,100%{transform:translateY(0) scale(1)}62%{transform:translateY(2px) scale(1.06,.92)}70%{transform:translateY(-16px) scale(.96,1.05)}78%{transform:translateY(0) scale(1.04,.96)}86%{transform:rotate(-4deg)}92%{transform:rotate(3deg)}}
+#rv.open .gift{animation:burst .6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes burst{0%{transform:scale(1.08,.86)}40%{transform:scale(.92,1.1) translateY(-8px)}100%{transform:none}}
+#rv .spk{position:absolute;left:50%;top:40%;width:0;height:0;pointer-events:none}
+#rv .spk i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;opacity:0;background:#ffd978;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+#rv.open .spk i{animation:spk .9s ease-out both}
+@keyframes spk{0%{opacity:0;transform:rotate(var(--a)) translateX(10px) scale(.2)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateX(150px) scale(1.1) rotate(180deg)}}
+@media (prefers-reduced-motion: reduce){#rv .gift,#rv.open .gift,#rv.open .spk i{animation:none}}
 @keyframes shake{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-7deg)}72%{transform:rotate(6deg)}78%{transform:rotate(-4deg)}84%{transform:rotate(2deg)}}
 </style>
 </head>
@@ -184,7 +194,7 @@ body{background:radial-gradient(900px 420px at 50% -120px,#3a2350 0%,#1a1d3a 45%
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-09b';
+var BUILD='2026-12-09c';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -479,7 +489,8 @@ function confetti(cv){if(RM)return;var x=cv.getContext('2d'),W=cv.width=innerWid
 function reveal(g){
   var t=g.target||{},old=$('rv');if(old)old.remove();
   var d=document.createElement('div');d.id='rv';
-  d.innerHTML='<div class="rays"></div><div class="glow"></div><canvas></canvas>'+GIFT+'<div class="t1">Жеребьёвка прошла! Кому ты даришь?</div><div class="tap">нажми на подарок</div><div class="nm">'+esc(t.name||'?')+'</div>'+
+  var sp='';for(var k=0;k<10;k++)sp+='<i style="--a:'+(k*36+8)+'deg;animation-delay:'+(k%3)*.05+'s;'+(k%2?'background:#fff;width:12px;height:12px':'')+'"></i>';
+  d.innerHTML='<div class="rays"></div><div class="glow"></div><div class="spk">'+sp+'</div><canvas></canvas>'+GIFT+'<div class="t1">Жеребьёвка прошла! Кому ты даришь?</div><div class="tap">нажми на подарок</div><div class="nm">'+esc(t.name||'?')+'</div>'+
     '<div class="rest"><div class="sub">'+(t.wish?'Хочет: '+esc(t.wish.length>140?t.wish.slice(0,140)+'…':t.wish):'Желания пока нет, можно спросить анонимно')+'</div><div class="sub" style="margin-top:10px">🤫 Никому не говори. Он не узнает, что это ты.</div><button class="btn" id="rvOk">Понятно, иду выбирать подарок</button></div>';
   document.body.appendChild(d);setSeen(g.code);tap('medium');
   var opened=false;d.querySelector('.gift').onclick=function(){if(opened)return;opened=true;
