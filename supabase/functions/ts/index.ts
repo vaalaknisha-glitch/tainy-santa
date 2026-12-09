@@ -290,13 +290,17 @@ async function cron() {
     jobs.push([t, `⏰ До обмена подарками в игре «${esc(g.title)}» ${g.days === 1 ? 'остался 1 день' : 'осталось 2 дня'}!\n\nПодарок уже готов? Напомнить себе, кому даришь и что он хочет, можно в игре.`, g.code, '🎁 Кому я дарю']);
   for (const g of d.guess || []) for (const t of g.to || [])
     jobs.push([t, `🎄 Обмен подарками в игре «${esc(g.title)}» прошёл!\n\nУгадай, кто был твоим Тайным Сантой. Одна попытка, потом мы покажем ответ.`, g.code, '🕵️ Угадать Санту']);
+  for (const g of d.draw || []) {
+    const when = g.days == null ? '' : g.days <= 0 ? ' Обмен уже сегодня!' : ` До обмена ${g.days} ${g.days === 1 ? 'день' : g.days < 5 ? 'дня' : 'дней'}.`;
+    jobs.push([g.owner, `🎲 В игре «${esc(g.title)}» уже ${g.n} ${g.n % 10 >= 2 && g.n % 10 <= 4 && (g.n % 100 < 12 || g.n % 100 > 14) ? 'участника' : 'участников'}, а жеребьёвки ещё не было.${when}\n\nТяни жребий, когда все в сборе: после жеребьёвки новые участники вступить не смогут. Если кого-то ждёшь, позови его сейчас.`, g.code, '🎲 К жеребьёвке']);
+  }
   let ok = 0;
   for (let i = 0; i < jobs.length; i += 20) {
     const res = await Promise.all(jobs.slice(i, i + 20).map(([t, text, c, btn]) => dm(t, text, c, btn).catch(() => false)));
     ok += res.filter(Boolean).length;
     if (i + 20 < jobs.length) await new Promise((r) => setTimeout(r, 1100));
   }
-  return json({ rem: (d.rem || []).length, guess: (d.guess || []).length, sent: ok, total: jobs.length });
+  return json({ rem: (d.rem || []).length, guess: (d.guess || []).length, draw: (d.draw || []).length, sent: ok, total: jobs.length });
 }
 const DESC = '🎅 Тайный Санта (Тайный Дед Мороз) онлайн — жеребьёвка подарков для друзей, коллег, класса и семьи.\n\n🎄 Создай игру и кинь ссылку в чат\n🎁 Каждый пишет, что хочет получить\n🎲 Жеребьёвка в одну кнопку, каждому придёт его получатель\n🤫 Анонимные вопросы получателю\n\nБесплатно, без регистрации. Нажми «Старт».';
 const SHORT = 'Тайный Санта онлайн: жеребьёвка подарков в одну кнопку, желания и анонимные вопросы. Бесплатно.';
