@@ -134,7 +134,7 @@ body{background:radial-gradient(900px 420px at 50% -120px,#3a2350 0%,#1a1d3a 45%
 .tk{position:relative;border-radius:22px;padding:16px 16px 14px;margin:6px 0 14px;background:linear-gradient(150deg,#22305a,#161f3a 60%);border:1px solid #33467a;box-shadow:0 12px 30px #0000004d;overflow:hidden}
 .tk::after{content:'';position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#f2c14e33,transparent 70%)}
 .tk h1{margin:0 0 8px;padding-right:76px;font-size:24px}
-.tk .meta{gap:6px;margin:0}
+.tk .meta{gap:6px;margin:0;max-width:calc(100% - 64px)}
 .tk .meta span{background:#ffffff0d;border:1px solid #ffffff14;border-radius:999px;padding:4px 10px;font-size:13px;color:#cfd6e6}
 .tk .meta span.cd{display:none}
 .tk .dd{position:absolute;right:14px;top:12px;text-align:center;z-index:1;min-width:62px}
@@ -163,6 +163,19 @@ body{background:radial-gradient(900px 420px at 50% -120px,#3a2350 0%,#1a1d3a 45%
 #dw .nm{position:relative;font-size:34px;background:linear-gradient(180deg,#fff 20%,#ffd978);-webkit-background-clip:text;background-clip:text;color:transparent}
 #dw .t1{position:relative}
 @media (prefers-reduced-motion: reduce){.hx::before,.hx svg,#rv .rays,#dw .rays,.lights i,#rv .tap{animation:none}}
+/* свой Дед Мороз (SVG студии, без чужих ассетов): машет, моргает, борода качается */
+.dm{overflow:visible}
+.dm .dm-arm{transform-origin:140px 150px;animation:dmwave 2.4s ease-in-out infinite}
+.dm .dm-eyes{transform-origin:100px 91px;animation:dmblink 4.2s infinite}
+.dm .dm-beard{transform-origin:100px 100px;animation:dmsway 3.4s ease-in-out infinite}
+@keyframes dmwave{0%,55%,100%{transform:rotate(0)}12%{transform:rotate(-12deg)}24%{transform:rotate(6deg)}36%{transform:rotate(-10deg)}46%{transform:rotate(3deg)}}
+@keyframes dmblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes dmsway{50%{transform:rotate(1.6deg)}}
+.hx .dm{width:150px;height:165px;filter:drop-shadow(0 10px 18px #0007);animation:bob 3.2s ease-in-out infinite}
+.jdm{display:block;width:120px;height:132px;margin:-6px auto 4px;filter:drop-shadow(0 8px 14px #0006)}
+#dw .dm{width:170px;height:187px;position:relative;filter:drop-shadow(0 12px 20px #0009)}
+#dw .dm .dm-arm{animation-duration:.7s}
+@media (prefers-reduced-motion: reduce){.dm *,.hx .dm{animation:none!important}}
 @keyframes shake{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-7deg)}72%{transform:rotate(6deg)}78%{transform:rotate(-4deg)}84%{transform:rotate(2deg)}}
 </style>
 </head>
@@ -171,7 +184,7 @@ body{background:radial-gradient(900px 420px at 50% -120px,#3a2350 0%,#1a1d3a 45%
 <main id="app"><div class="sk" style="height:64px"></div><div class="sk" style="height:56px"></div><div class="sk" style="height:220px"></div></main>
 <script>
 /* Тайный Санта | Дед Мороз онлайн — Telegram Mini App. Вся логика на сервере (Edge Function ts). */
-var BUILD='2026-12-09a';
+var BUILD='2026-12-09b';
 var API=window.TS_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/ts';
 var CHANNEL='https://t.me/igry_v_tg_dev', HOUSE='https://t.me/StaryDomBot';
 var tg=window.Telegram&&window.Telegram.WebApp;
@@ -246,7 +259,7 @@ function render(){
   renderHome();
 }
 function renderHome(){
-  var h='<div class="hx"><div class="lights">'+'<i></i>'.repeat(11)+'</div>'+GIFT.replace('class="gift"','class="hgift"')+'<h1>Тайный Санта</h1><div class="sub">он же Тайный Дед Мороз. Жеребьёвка подарков для друзей, семьи и коллег прямо в Telegram</div></div>';
+  var h='<div class="hx"><div class="lights">'+'<i></i>'.repeat(11)+'</div>'+DM+'<h1>Тайный Санта</h1><div class="sub">он же Тайный Дед Мороз. Жеребьёвка подарков для друзей, семьи и коллег прямо в Telegram</div></div>';
   h+='<button class="btn" id="bNew">🎄 Создать игру</button><button class="btn sec" id="bHave">🔗 У меня есть ссылка от друга</button>';
   if(S.haveOpen)h+='<div class="card"><div class="sub">Проще всего нажать ссылку прямо в чате, игра откроется сама. Или вставь её сюда:</div><div class="row"><input id="fL" placeholder="Ссылка или код игры" autocomplete="off"><button class="btn" id="bGo">➤</button></div></div>';
   if(S.my.length){h+='<div class="card"><h2>Мои игры</h2>';S.my.forEach(function(g){
@@ -302,7 +315,7 @@ function renderGame(){
   h+='<h1>'+esc(g.title)+'</h1>'+(g.is_member&&!drawn?'<div style="margin:-4px 0 8px"><span class="live">онлайн, участники появятся сами</span></div>':'')+'<div class="meta">'+(g.budget?'<span>💰 '+esc(g.budget)+'</span>':'')+(g.xdate?'<span>📅 обмен '+fmtDate(g.xdate)+'</span>':'')+'<span>🎅 организатор: '+esc(g.owner_name)+'</span>'+(cdText(g.xdate)?'<span class="cd">'+cdText(g.xdate)+'</span>':'')+'</div></div>';
   if(!g.is_member){
     if(drawn)h+='<div class="card"><h2>Жеребьёвка уже прошла</h2><div class="sub">Вступить в эту игру уже нельзя. Создай свою за минуту.</div><button class="btn" id="bNew">🎄 Создать свою игру</button></div>';
-    else h+='<div class="card"><h2>'+esc(g.owner_name)+' зовёт тебя в Тайного Санту</h2><div class="sub">Вступай и напиши, что хочешь получить. Кто тебе дарит, ты не узнаешь до самого обмена.</div><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо"></textarea><div class="sub" style="margin-top:6px">Адрес и телефон сюда не пиши: Санта видит только желания.</div><button class="btn" id="bJoin">🎁 Вступить в игру</button></div>';
+    else h+='<div class="card">'+DM.replace('class="dm"','class="dm jdm"')+'<h2 style="text-align:center">'+esc(g.owner_name)+' зовёт тебя в Тайного Санту</h2><div class="sub">Вступай и напиши, что хочешь получить. Кто тебе дарит, ты не узнаешь до самого обмена.</div><textarea id="fW" maxlength="600" placeholder="Что хочешь получить или чего точно не надо"></textarea><div class="sub" style="margin-top:6px">Адрес и телефон сюда не пиши: Санта видит только желания.</div><button class="btn" id="bJoin">🎁 Вступить в игру</button></div>';
   }
   if(g.is_member&&drawn){
     var t=g.target||{};
@@ -424,7 +437,7 @@ function celebrate(){sfx('ok');var c=document.createElement('canvas');c.style.cs
 /* видимая жеребьёвка (приём лотерейного барабана): имена перемешиваются, пока сервер считает */
 function shuffleAnim(members){
   var names=members.map(function(m){return m.name}),d=document.createElement('div');d.id='dw';
-  d.innerHTML='<div class="rays"></div><div class="hat">🎅</div><div class="nm"></div><div class="t1">Перемешиваем имена…</div>';document.body.appendChild(d);
+  d.innerHTML='<div class="rays"></div>'+DM+'<div class="hat hide">🎅</div><div class="nm"></div><div class="t1">Перемешиваем имена…</div>';document.body.appendChild(d);
   var nm=d.querySelector('.nm'),i=0,stop=false,t0=Date.now(),MIN=RM?300:1900;
   (function step(){if(stop)return;nm.textContent=names[i++%names.length];var el=Date.now()-t0;sfx('tick',i%6);if(i%2)tap('light');
     setTimeout(step,el<MIN*.6?70:70+(el-MIN*.6)/4)})();
@@ -455,6 +468,7 @@ function wishIdeas(){var w=$('fW');if(!w||w.dataset.ideas)return;w.dataset.ideas
 function rvKey(c){var u=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.id)||'';return 'ts_rv_'+c+'_'+u}
 function seen(c){try{return localStorage.getItem(rvKey(c))==='1'}catch(e){return false}}
 function setSeen(c){try{localStorage.setItem(rvKey(c),'1')}catch(e){}}
+var DM='<svg viewBox="0 0 200 220" class="dm"><defs><linearGradient id="dmc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2463c"/><stop offset="1" stop-color="#9d231e"/></linearGradient><linearGradient id="dmh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef5a4f"/><stop offset="1" stop-color="#b52a24"/></linearGradient><linearGradient id="dmf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e3f0"/></linearGradient><radialGradient id="dms" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#ffdcc2"/><stop offset="1" stop-color="#efb08f"/></radialGradient></defs><ellipse cx="100" cy="216" rx="70" ry="5" fill="#000" opacity=".25"/><path d="M58 150 Q100 132 142 150 L162 214 Q100 222 38 214 Z" fill="url(#dmc)"/><path d="M92 146 h16 v70 h-16z" fill="url(#dmf)"/><path d="M38 210 Q100 220 162 210 L163 218 Q100 226 37 218Z" fill="url(#dmf)"/><g fill="#f2c14e"><circle cx="72" cy="185" r="2.2"/><circle cx="128" cy="185" r="2.2"/><circle cx="66" cy="200" r="1.6"/><circle cx="134" cy="200" r="1.6"/></g><path d="M60 152 Q40 165 40 192 L54 194 Q56 172 70 162Z" fill="url(#dmc)"/><ellipse cx="47" cy="196" rx="10" ry="8" fill="#d8423a"/><path d="M38 196 q9 -6 18 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><g class="dm-arm"><path d="M140 152 Q162 140 168 112 L155 106 Q150 130 132 142Z" fill="url(#dmc)"/><path d="M153 110 q8 -4 16 2" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="162" cy="100" rx="9" ry="11" fill="#d8423a"/><ellipse cx="170" cy="96" rx="4" ry="6" fill="#d8423a" transform="rotate(30 170 96)"/></g><circle cx="100" cy="96" r="30" fill="url(#dms)"/><g class="dm-beard"><path d="M70 98 Q68 120 78 140 Q86 160 100 172 Q114 160 122 140 Q132 120 130 98 Q122 116 100 116 Q78 116 70 98Z" fill="url(#dmf)"/><path d="M84 140 q6 10 16 18 M116 140 q-6 10 -16 18 M100 122 v34" stroke="#c9d5e6" stroke-width="2" fill="none" stroke-linecap="round"/></g><path d="M100 108 Q90 102 78 110 Q86 116 100 111 Q114 116 122 110 Q110 102 100 108Z" fill="#fff"/><circle cx="100" cy="102" r="6.5" fill="#e98a78"/><circle cx="98" cy="100" r="2" fill="#fff" opacity=".6"/><circle cx="82" cy="102" r="6" fill="#f39a8a" opacity=".55"/><circle cx="118" cy="102" r="6" fill="#f39a8a" opacity=".55"/><g class="dm-eyes"><ellipse cx="89" cy="91" rx="3" ry="3.6" fill="#2a1a14"/><ellipse cx="111" cy="91" rx="3" ry="3.6" fill="#2a1a14"/><circle cx="90" cy="90" r="1" fill="#fff"/><circle cx="112" cy="90" r="1" fill="#fff"/></g><path d="M81 87 q8 -5 15 0 M104 87 q8 -5 15 0" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M66 76 Q66 40 100 38 Q134 40 134 76Z" fill="url(#dmh)"/><path d="M78 60 q22 -14 44 0" stroke="#ffffff30" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#f2c14e"><path d="M100 50 l2 5 5 0 -4 3 2 5 -5 -3 -5 3 2 -5 -4 -3 5 0z"/></g><rect x="62" y="68" width="76" height="14" rx="7" fill="url(#dmf)"/></svg>';
 var GIFT='<svg class="gift" viewBox="0 0 120 120"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef5a4f"/><stop offset="1" stop-color="#a92a24"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6e"/><stop offset="1" stop-color="#d9443b"/></linearGradient><linearGradient id="gr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9a92c"/><stop offset=".5" stop-color="#ffe08a"/><stop offset="1" stop-color="#d9951e"/></linearGradient></defs>'+
   '<ellipse cx="60" cy="113" rx="42" ry="5" fill="#000" opacity=".35"/><rect x="16" y="52" width="88" height="60" rx="8" fill="url(#gb)"/><rect x="16" y="52" width="88" height="8" fill="#00000026"/><rect x="22" y="64" width="8" height="40" rx="4" fill="#ffffff1f"/><rect x="53" y="52" width="14" height="60" fill="url(#gr)"/>'+
   '<g class="lid"><rect x="10" y="36" width="100" height="20" rx="6" fill="url(#gl)"/><rect x="14" y="38" width="92" height="4" rx="2" fill="#ffffff33"/><rect x="53" y="36" width="14" height="20" fill="url(#gr)"/>'+
