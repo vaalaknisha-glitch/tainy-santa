@@ -66,7 +66,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 <div id="sheet"><div class="row" id="amts"></div><button class="x" id="sx">Закрыть</button></div>
 <div id="toast"></div>
 <script>
-var BUILD='2026-12-10c';
+var BUILD='2026-12-10d';
 var API=window.KD_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/kd';
 var tg=window.Telegram&&Telegram.WebApp;var IN_TG=!!(tg&&tg.initData);
 var qs=new URLSearchParams(location.search);var DEMO=+qs.get('demo')||0;
@@ -114,7 +114,7 @@ function note(f,v,dur,delay){
   [[f,1,'sine'],[f*2,.18,'sine'],[f*3.01,.05,'triangle']].forEach(function(p){var o=c.createOscillator(),g=c.createGain();o.type=p[2];o.frequency.value=p[0];
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*p[1],t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur*(p[1]<1?.5:1));o.connect(g);g.connect(A.master);o.start(t);o.stop(t+dur+.05)});
 }
-function pling(){var f=NOTES[Math.floor(Math.random()*NOTES.length)];note(f,.07,1.4);note(f*1.5,.025,1.1,.09)}
+function pling(k){k=k||1;var f=NOTES[Math.floor(Math.random()*NOTES.length)];note(f,.07*k,1.4);note(f*1.5,.025*k,1.1,.09)}
 function blip(i){if(!A.ctx)return;note(1568+((i*7)%5)*110,.012,.18)}
 document.addEventListener('pointerdown',function(){audioStart()},{once:true});
 
@@ -175,17 +175,26 @@ function grow(){
 
 /* ================= слово ================= */
 var ALT=['Скоро','Уже?','Ещё?','Когда же?','Когда-нибудь'];
-function setWord(t){wspan.innerHTML='';t.split('').forEach(function(ch){var i=document.createElement('i');i.textContent=ch;wspan.appendChild(i)})}
+var SEQ=['Скоро','Как долго?','Уже близко','Ещё чуть-чуть','Ждём','Совсем скоро','Сколько ещё?','Уже?'];var seqI=0;
+function setWord(t){wspan.innerHTML='';t.split('').forEach(function(ch){var i=document.createElement('i');i.textContent=ch===' '?' ':ch;wspan.appendChild(i)})}
 setWord('Когда?');
-function morph(){
-  if(!word.classList.contains('gone')&&!document.hidden){var t=ALT[Math.floor(Math.random()*ALT.length)];
-    wspan.classList.add('out');setTimeout(function(){setWord(t);wspan.classList.remove('out');setTimeout(function(){wspan.classList.add('out');setTimeout(function(){setWord('Когда?');wspan.classList.remove('out')},700)},1500)},700)}
-  setTimeout(morph,22000+Math.random()*26000);
+/* смена слова: буквы расплываются и разлетаются, новое слово собирается из тумана */
+var swapping=false;
+function lettersOut(cb){var L=wspan.querySelectorAll('i'),n=L.length;L.forEach(function(el,k){el.animate([{opacity:1,filter:'blur(0)',transform:'translate(0,0)'},{opacity:0,filter:'blur(10px)',transform:'translate('+((Math.random()-.5)*30)+'px,'+(-8-Math.random()*16)+'px) scale(1.15)'}],{duration:520,delay:k*35,easing:'ease-in',fill:'forwards'})});setTimeout(cb,520+n*35)}
+function lettersIn(){var L=wspan.querySelectorAll('i');L.forEach(function(el,k){el.animate([{opacity:0,filter:'blur(10px)',transform:'translateY(10px) scale(.9)'},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:620,delay:k*40,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'})})}
+function swapWord(t,hold){
+  if(swapping)return;swapping=true;
+  lettersOut(function(){setWord(t);lettersIn();setTimeout(function(){lettersOut(function(){setWord('Когда?');lettersIn();setTimeout(function(){swapping=false},700)})},hold||1600)});
 }
-setTimeout(morph,+qs.get('morph')||15000+Math.random()*10000);
+function morph(){
+  if(!word.classList.contains('gone')&&!document.hidden)swapWord(ALT[Math.floor(Math.random()*ALT.length)],1300);
+  setTimeout(morph,25000+Math.random()*30000);
+}
+setTimeout(morph,+qs.get('morph')||20000+Math.random()*10000);
 /* переливы букв: каждый раз другой рисунок */
 var HUES=['#fff3d6','#cfe0ff','#ffd9e6','#d8fff4','#e6d9ff','#fff8c9'];
 function shimmer(){
+  if(swapping)return;
   var L=wspan.querySelectorAll('i'),mode=Math.floor(Math.random()*4),c1=HUES[Math.floor(Math.random()*HUES.length)],dir=Math.random()<.5;
   L.forEach(function(el,k){var j=dir?k:L.length-1-k,d=mode===2?Math.random()*260:j*(55+Math.random()*25);el.style.setProperty('--c1',c1);
     var up=mode===0?-10-Math.random()*8:mode===1?(k%2?8:-8):mode===3?-4:-(4+Math.random()*12),rot=mode===3?(Math.random()-.5)*14:0,sc=mode===3?1.12:1.05;
@@ -200,8 +209,8 @@ function wave(){
   var t0=performance.now();pick.forEach(function(e,k){FLASH[e[1]]=t0+k*70;if(k<14)setTimeout(function(){blip(k)},k*70)});
   return pick.length*70;
 }
-function burst(){
-  var r=word.getBoundingClientRect(),cx0=r.left+r.width/2,cy0=r.top+r.height/2,m=7+Math.floor(Math.random()*5);
+function burst(cnt){
+  var r=word.getBoundingClientRect(),cx0=r.left+r.width/2,cy0=r.top+r.height/2,m=cnt||7+Math.floor(Math.random()*5);
   for(var i=0;i<m;i++)(function(){
     var e=document.createElement('div');e.className='q';e.textContent='?';
     var fs=14+Math.random()*38;e.style.fontSize=fs+'px';e.style.left=(cx0-fs/4)+'px';e.style.top=(cy0-fs/2)+'px';document.body.appendChild(e);
@@ -215,10 +224,15 @@ function fly(n){ /* моя точка вылетает из слова на св
   document.body.appendChild(e);
   e.animate([{transform:'translate(0,0)'},{transform:'translate('+(p[0]*W-(r.left+r.width/2))+'px,'+(p[1]*H-(r.top+r.height/2))+'px)'}],{duration:1400,easing:'cubic-bezier(.5,0,.2,1)'}).onfinish=function(){e.remove();S.flying=0;RINGS.push(performance.now());hap('ok');note(783.99,.05,1.8);note(1174.66,.02,1.6,.12)};
 }
-var busy=false;
+var busy=false,T={n:0,next:5+Math.floor(Math.random()*2)};
 word.addEventListener('click',function(){
   audioStart();
-  shimmer();burst();hap('light');pling();var wd=wave();if(S.me>0&&!S.flying)setTimeout(function(){RINGS.push(performance.now());hap('soft')},Math.min(wd,1400));
+  var tn=Date.now(),gap=tn-(T.last||0);if(gap<220)return;T.last=tn;T.n++;
+  if(!swapping&&T.n>=T.next){T.n=0;T.next=5+Math.floor(Math.random()*2);swapWord(SEQ[seqI++%SEQ.length],1700);hap('medium');pling();return}
+  if(swapping){hap('light');return}
+  var heavy=tn-(T.wave||0)>1500;
+  shimmer();burst(heavy?0:3);hap('light');pling(heavy?1:.5);
+  if(heavy){T.wave=tn;var wd=wave();if(S.me>0&&!S.flying)setTimeout(function(){RINGS.push(performance.now());hap('soft')},Math.min(wd,1400))}
   if(S.me||busy)return;
   if(DEMO){busy=true;S.total++;S.shown=S.total;var me=S.total;setTimeout(function(){busy=false;fly(me)},900);bar();return}
   if(!IN_TG)return;
