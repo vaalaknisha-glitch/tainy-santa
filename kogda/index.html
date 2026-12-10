@@ -66,7 +66,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 <div id="sheet"><div class="row" id="amts"></div><button class="x" id="sx">Закрыть</button></div>
 <div id="toast"></div>
 <script>
-var BUILD='2026-12-10f';
+var BUILD='2026-12-10g';
 var API=window.KD_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/kd';
 var tg=window.Telegram&&Telegram.WebApp;var IN_TG=!!(tg&&tg.initData);
 var qs=new URLSearchParams(location.search);var DEMO=+qs.get('demo')||0;
@@ -92,8 +92,8 @@ function audioStart(){
   try{var C=window.AudioContext||window.webkitAudioContext;A.ctx=new C()}catch(e){return}
   var c=A.ctx,m=c.createGain();m.gain.value=0;m.connect(c.destination);A.master=m;
   m.gain.setTargetAtTime(A.vol*A.vol,c.currentTime,1.2);
-  /* музыка (Иван, 10.12): kogda/brand/music.mp3, 15,9 с по кругу, стыки с перекрытием 0,35 с */
-  fetch('brand/music.mp3').then(function(r){return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){c.decodeAudioData(ab,ok,no)})}).then(function(buf){
+  /* музыка (Иван, 10.12): kogda/brand/music.mp3, 14,97 с по кругу (без джингла TikTok 15,1–16 с), стыки с перекрытием 0,35 с */
+  fetch('brand/music.mp3?v=2').then(function(r){return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){c.decodeAudioData(ab,ok,no)})}).then(function(buf){
     var X=.35,next=c.currentTime+.05;
     function one(){if(A.ctx!==c)return;var s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.connect(g);g.connect(m);
       g.gain.setValueAtTime(0,next);g.gain.linearRampToValueAtTime(.5,next+X);g.gain.setValueAtTime(.5,next+buf.duration-X);g.gain.linearRampToValueAtTime(0,next+buf.duration);
