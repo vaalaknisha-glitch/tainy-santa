@@ -25,6 +25,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 #w>span.out{opacity:0;filter:blur(6px)}
 #w i{font-style:inherit;display:inline-block;background-image:linear-gradient(100deg,#e9ecf5 0%,#e9ecf5 35%,var(--c1,#fff3d6) 50%,#e9ecf5 65%,#e9ecf5 100%);background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;will-change:transform}
 #w.gone{opacity:0}
+#w.idle::before{content:'';position:absolute;inset:-10% -5%;border-radius:50%;background:radial-gradient(closest-side,#9fb4ff22,#9fb4ff00);animation:halo 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes halo{0%,100%{opacity:.2;transform:scale(.9)}50%{opacity:1;transform:scale(1.05)}}
 #w .br{animation:breathe 4.5s ease-in-out infinite}
 @keyframes breathe{0%,100%{opacity:.84}50%{opacity:1}}
 .q{position:fixed;z-index:1;pointer-events:none;font-family:Kd,Georgia,serif;font-style:italic;color:#cfd8ff;will-change:transform,opacity}
@@ -47,7 +49,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 #vr::-moz-range-progress{height:2px;background:#d9def0}
 #vr::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#eef1fa;margin-top:-5px;box-shadow:0 0 8px #bcd0ff66}
 #vr::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#eef1fa}
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0c1222f2;border-top:1px solid #ffffff14;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .35s ease}
+#dim{position:fixed;inset:0;z-index:4;background:#02040acc;opacity:0;pointer-events:none;transition:opacity .35s}#dim.on{opacity:1;pointer-events:auto}
+#sheet h3{margin:2px 0 4px;text-align:center;font-family:Kd,Georgia,serif;font-style:italic;font-weight:400;font-size:30px;color:#e9ecf5}#sheet p{margin:0 0 16px;text-align:center;color:#8a93ad;font-size:14px}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0c1222;box-shadow:0 -20px 60px #0008;border-top:1px solid #ffffff14;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .35s ease}
 #sheet.on{transform:none}
 #sheet .row{display:flex;gap:10px;justify-content:center}
 #sheet .row button{flex:1;max-width:96px;background:#ffffff10;border:1px solid #ffffff1c;color:#e9ecf5;border-radius:14px;padding:14px 0;font:inherit;font-size:17px;cursor:pointer;transition:transform .15s,background .2s}
@@ -60,13 +64,16 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="w" role="button" aria-label="Когда?"><span class="br"></span></div>
+<div id="w" class="idle" role="button" aria-label="Когда?"><span class="br"></span></div>
 <div id="bot"><div id="bar"><button class="lk" id="sh">Поделиться</button><button class="lk" id="gv">Поддержать</button></div>
 <div id="vol"><button id="vb" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path id="vw1" d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path id="vw2" d="M18 7a7 7 0 0 1 0 10"/><path id="vx" d="M16 9.5l5 5M21 9.5l-5 5" style="display:none"/></svg></button><input id="vr" type="range" min="0" max="100" aria-label="Громкость"></div></div>
-<div id="sheet"><div class="row" id="amts"></div><button class="x" id="sx">Закрыть</button></div>
+<div id="dim"></div><div id="sheet"><h3>Поддержать</h3><p>сколько не жалко</p><div class="row" id="amts"></div><button class="x" id="sx">Закрыть</button></div>
 <div id="toast"></div>
 <script>
-var BUILD='2026-12-10h';
+var BUILD='2026-12-10i';
+/* Telegram держит index.html в кэше до 10 мин (Pages max-age=600): сверяем версию и перезагружаем */
+fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();
+  if(v&&v!==BUILD&&location.search.indexOf('v='+v)<0)location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}).catch(function(){});
 var API=window.KD_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/kd';
 var tg=window.Telegram&&Telegram.WebApp;var IN_TG=!!(tg&&tg.initData);
 var qs=new URLSearchParams(location.search);var DEMO=+qs.get('demo')||0;
@@ -92,8 +99,8 @@ function audioStart(){
   try{var C=window.AudioContext||window.webkitAudioContext;A.ctx=new C()}catch(e){return}
   var c=A.ctx,m=c.createGain();m.gain.value=0;m.connect(c.destination);A.master=m;
   m.gain.setTargetAtTime(A.vol*A.vol,c.currentTime,1.2);
-  /* музыка (Иван, 10.12): kogda/brand/music.mp3, 14,97 с по кругу (без джингла TikTok 15,1–16 с), стыки с перекрытием 0,35 с */
-  fetch('brand/music.mp3?v=2').then(function(r){return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){c.decodeAudioData(ab,ok,no)})}).then(function(buf){
+  /* музыка (Иван, 10.12): kogda/brand/music.mp3, 14,4 с по кругу (джингл TikTok с 15,1 с отрезан с запасом), громкость нормализована до -13 LUFS, стыки с перекрытием 0,35 с */
+  fetch('brand/music.mp3?v=3').then(function(r){return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){c.decodeAudioData(ab,ok,no)})}).then(function(buf){
     var X=.35,next=c.currentTime+.05;
     function one(){if(A.ctx!==c)return;var s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.connect(g);g.connect(m);
       g.gain.setValueAtTime(0,next);g.gain.linearRampToValueAtTime(.75,next+X);g.gain.setValueAtTime(.75,next+buf.duration-X);g.gain.linearRampToValueAtTime(0,next+buf.duration);
@@ -143,7 +150,7 @@ function draw(){
     var tw=.5+.5*Math.sin(now/1000*sp+ph);
     var a=.25+.6*tw*tw;
     if(b){var k=Math.min(1,(now-b)/1400);a*=k;if(k<1){cx.strokeStyle='rgba(200,215,255,'+(.4*(1-k)).toFixed(3)+')';cx.lineWidth=.8;cx.beginPath();cx.arc(x,y,r0+5*k,0,6.283);cx.stroke()}else delete S.born[i]}
-    var rr=r0*(.7+rnd(i+9)*.6)*(1+ny*.8);a=Math.min(1,a+ny*.6);var fl=FLASH[i];if(fl){var fk=(now-fl)/700;if(fk>=1)delete FLASH[i];else if(fk>0){var fa=Math.sin(Math.PI*fk);a=Math.min(1,a+fa);rr*=1+fa*1.4;cx.strokeStyle='rgba(225,232,255,'+(.5*fa).toFixed(3)+')';cx.lineWidth=.8;cx.beginPath();cx.arc(x,y,rr+3+8*fk,0,6.283);cx.stroke()}}
+    var rr=r0*(.7+rnd(i+9)*.6)*(1+ny*.8);a=Math.min(1,a+ny*.6);var fl=FLASH[i];if(fl){var fk=(now-fl)/700;if(fk>=1)delete FLASH[i];else if(fk>0){var fa=Math.sin(Math.PI*fk);a=Math.min(1,a+fa);rr*=1+fa*1.4;var gR=rr*5+6,gf=cx.createRadialGradient(x,y,0,x,y,gR);gf.addColorStop(0,'rgba(230,236,255,'+(.45*fa).toFixed(3)+')');gf.addColorStop(1,'rgba(230,236,255,0)');cx.fillStyle=gf;cx.beginPath();cx.arc(x,y,gR,0,6.283);cx.fill();var sl=(rr+5)*(.6+fa);cx.strokeStyle='rgba(240,244,255,'+(.55*fa).toFixed(3)+')';cx.lineWidth=.6;cx.beginPath();cx.moveTo(x-sl,y);cx.lineTo(x+sl,y);cx.moveTo(x,y-sl);cx.lineTo(x,y+sl);cx.stroke()}}
     cx.fillStyle='rgba(215,225,255,'+a.toFixed(3)+')';cx.beginPath();cx.arc(x,y,rr,0,6.283);cx.fill();
     if(ny>0&&i<=2500){var gg=cx.createRadialGradient(x,y,0,x,y,rr*7);gg.addColorStop(0,'rgba(215,225,255,'+(ny*.35).toFixed(3)+')');gg.addColorStop(1,'rgba(215,225,255,0)');cx.fillStyle=gg;cx.beginPath();cx.arc(x,y,rr*7,0,6.283);cx.fill()}
   }
@@ -270,7 +277,7 @@ function fly(n){ /* моя точка вылетает из слова на св
 }
 var busy=false,T={n:0,next:5+Math.floor(Math.random()*2)};
 word.addEventListener('click',function(){
-  audioStart();
+  audioStart();word.classList.remove('idle');
   var tn=Date.now(),gap=tn-(T.last||0);if(gap<220)return;T.last=tn;T.n++;
   if(!swapping&&T.n>=T.next){T.n=0;T.next=5+Math.floor(Math.random()*2);swapWord(SEQ[seqI++%SEQ.length],1700);hap('medium');pling();return}
   if(swapping){hap('light');return}
@@ -319,12 +326,13 @@ document.getElementById('sh').onclick=function(){
 /* ================= поддержать ================= */
 var sheet=document.getElementById('sheet');
 [10,50,100,500].forEach(function(s){var b=document.createElement('button');b.textContent=s+' ⭐';b.onclick=function(){give(s)};document.getElementById('amts').appendChild(b)});
-document.getElementById('gv').onclick=function(){hap('light');sheet.classList.add('on')};
-document.getElementById('sx').onclick=function(){sheet.classList.remove('on')};
+var dim=document.getElementById('dim');function sheetOn(v){sheet.classList.toggle('on',v);dim.classList.toggle('on',v)}
+document.getElementById('gv').onclick=function(){hap('light');sheetOn(true)};
+document.getElementById('sx').onclick=dim.onclick=function(){sheetOn(false)};
 function give(s){
   if(!IN_TG||!tg.openInvoice){toast('открой в Telegram');return}
   call('give',{stars:s}).then(function(r){if(!r||!r.link){toast('не получилось');return}
-    tg.openInvoice(r.link,function(st){if(st==='paid'){sheet.classList.remove('on');hap('ok');pling();toast('спасибо 🤍')}})}).catch(function(){toast('не получилось')});
+    tg.openInvoice(r.link,function(st){if(st==='paid'){sheetOn(false);hap('ok');pling();toast('спасибо 🤍')}})}).catch(function(){toast('не получилось')});
 }
 </script>
 </body>
