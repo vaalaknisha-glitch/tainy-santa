@@ -33,7 +33,7 @@ const sha = async (s: string) => hex(new Uint8Array(await crypto.subtle.digest('
 // метка человека: из неё id не восстановить без токена бота
 const mark = async (id: number) => hex(await hmac(enc.encode('kd-mark:' + TOKEN), String(id)));
 
-async function checkInit(initData: string): Promise<number | null> {
+async function checkInit(initData: string): Promise<{ id: number; src: string } | null> {
   if (!TOKEN || !initData || initData.length > 4096) return null;
   const p = new URLSearchParams(initData);
   const hash = p.get('hash'); if (!hash) return null;
@@ -44,7 +44,8 @@ async function checkInit(initData: string): Promise<number | null> {
   let diff = 0; for (let i = 0; i < calc.length; i++) diff |= calc.charCodeAt(i) ^ hash.charCodeAt(i);
   if (diff) return null;
   if (!(Date.now() / 1000 - Number(p.get('auth_date') || 0) < 86400)) return null;
-  try { const u = JSON.parse(p.get('user') || '{}'); return u.id ? Number(u.id) : null; } catch { return null; }
+  const sp = String(p.get('start_param') || ''); const src = /^s_[a-z0-9]{1,16}$/.test(sp) ? sp : '';
+  try { const u = JSON.parse(p.get('user') || '{}'); return u.id ? { id: Number(u.id), src } : null; } catch { return null; }
 }
 async function tg(method: string, body: unknown) {
   const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -80,12 +81,16 @@ async function shot(dataUrl: string): Promise<string | null> {
 // ---------- приложение ----------
 async function api(req: Request) {
   let b: any; try { b = await req.json(); } catch { return json({ error: 'bad_json' }, 400); }
-  const id = await checkInit(String(b.initData || ''));
-  if (!id) return json({ error: TOKEN ? 'auth' : 'no_token' }, 403);
+  const me = await checkInit(String(b.initData || ''));
+  if (!me) return json({ error: TOKEN ? 'auth' : 'no_token' }, 403);
+  const id = me.id;
   const op = String(b.op || '');
   const h = await mark(id);
-  if (op === 'state') return json(await rpc('kd_state', { p_h: h }));
-  if (op === 'tap') return json(await rpc('kd_tap', { p_h: h }));
+  if (op === 'state') {
+    if (b.first) await rpc('kd_open', { p_src: me.src }).catch((e) => console.error(e));
+    return json(await rpc('kd_state', { p_h: h }));
+  }
+  if (op === 'tap') return json(await rpc('kd_tap2', { p_h: h, p_src: me.src }));
   if (op === 'share') {
     const img = (await shot(String(b.img || ''))) || APP_URL + 'brand/share.jpg?v=1';
     const r = await tg('savePreparedInlineMessage', { user_id: id, result: { type: 'photo', id: 'k' + (Date.now() % 1e9), photo_url: img, thumbnail_url: img, caption: 'Когда?',
@@ -104,8 +109,8 @@ async function api(req: Request) {
 }
 
 // ---------- бот ----------
-const DESC = '?';
-const SHORT = '?';
+const DESC = 'Одно слово — и все понимают.\nНажми, и твоя звезда загорится рядом с остальными.';
+const SHORT = 'Одно слово. Все понимают.';
 async function hook(req: Request) {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== await hookSecret()) return new Response('forbidden', { status: 403 });
   let up: any; try { up = await req.json(); } catch { return new Response('ok'); }
