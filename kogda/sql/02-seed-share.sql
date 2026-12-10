@@ -7,7 +7,8 @@ select md5(random()::text || g) || md5(random()::text || clock_timestamp()), tru
 from generate_series(1, 27) g
 where (select count(*) from public.kd_taps where seed) = 0;
 
-create or replace view public.kd_report as
+drop view if exists public.kd_report;
+create view public.kd_report as
 select (select count(*) from kd_taps where not seed) as dots,
        (select count(*) from kd_taps where not seed and at >= date_trunc('day', now() at time zone 'Europe/Moscow') at time zone 'Europe/Moscow') as dots_today,
        (select count(*) from kd_taps where seed) as seed_dots,
