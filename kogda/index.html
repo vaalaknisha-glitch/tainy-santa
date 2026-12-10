@@ -66,7 +66,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 <div id="sheet"><div class="row" id="amts"></div><button class="x" id="sx">Закрыть</button></div>
 <div id="toast"></div>
 <script>
-var BUILD='2026-12-10g';
+var BUILD='2026-12-10h';
 var API=window.KD_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/kd';
 var tg=window.Telegram&&Telegram.WebApp;var IN_TG=!!(tg&&tg.initData);
 var qs=new URLSearchParams(location.search);var DEMO=+qs.get('demo')||0;
@@ -96,7 +96,7 @@ function audioStart(){
   fetch('brand/music.mp3?v=2').then(function(r){return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){c.decodeAudioData(ab,ok,no)})}).then(function(buf){
     var X=.35,next=c.currentTime+.05;
     function one(){if(A.ctx!==c)return;var s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.connect(g);g.connect(m);
-      g.gain.setValueAtTime(0,next);g.gain.linearRampToValueAtTime(.5,next+X);g.gain.setValueAtTime(.5,next+buf.duration-X);g.gain.linearRampToValueAtTime(0,next+buf.duration);
+      g.gain.setValueAtTime(0,next);g.gain.linearRampToValueAtTime(.75,next+X);g.gain.setValueAtTime(.75,next+buf.duration-X);g.gain.linearRampToValueAtTime(0,next+buf.duration);
       s.start(next);s.stop(next+buf.duration+.05);next+=buf.duration-X;A.mu=setTimeout(one,Math.max(200,(next-c.currentTime-1)*1000))}
     one()}).catch(function(){});
   /* тиканье: мягкий деревянный тик-так раз в секунду */
