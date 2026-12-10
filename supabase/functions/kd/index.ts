@@ -58,6 +58,25 @@ async function botName() {
 const appLink = async () => `https://t.me/${await botName()}?startapp=s`;
 const hookSecret = async () => (await sha('kd-hook:' + TOKEN)).slice(0, 48);
 
+// Картинка «поделиться» = реальное небо: одна на 10 минут для всех, кладём в публичную папку kd
+async function shot(dataUrl: string): Promise<string | null> {
+  const slot = Math.floor(Date.now() / 600000);
+  const pub = `${SB}/storage/v1/object/public/kd/share/${slot}.jpg`;
+  try {
+    const head = await fetch(pub, { method: 'HEAD' });
+    if (head.ok) return pub;
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!m || m[1].length > 900000) return null;
+    const bin = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+    if (bin[0] !== 0xff || bin[1] !== 0xd8) return null;
+    const h: Record<string, string> = { apikey: KEY, 'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'cache-control': '86400' };
+    if (KEY.startsWith('eyJ')) h.Authorization = 'Bearer ' + KEY;
+    const r = await fetch(`${SB}/storage/v1/object/kd/share/${slot}.jpg`, { method: 'POST', headers: h, body: bin });
+    if (!r.ok) { console.error('shot', r.status, (await r.text()).slice(0, 200)); return null; }
+    return pub;
+  } catch (e) { console.error('shot', e); return null; }
+}
+
 // ---------- приложение ----------
 async function api(req: Request) {
   let b: any; try { b = await req.json(); } catch { return json({ error: 'bad_json' }, 400); }
@@ -68,7 +87,7 @@ async function api(req: Request) {
   if (op === 'state') return json(await rpc('kd_state', { p_h: h }));
   if (op === 'tap') return json(await rpc('kd_tap', { p_h: h }));
   if (op === 'share') {
-    const img = APP_URL + 'brand/share.jpg?v=1';
+    const img = (await shot(String(b.img || ''))) || APP_URL + 'brand/share.jpg?v=1';
     const r = await tg('savePreparedInlineMessage', { user_id: id, result: { type: 'photo', id: 'k' + (Date.now() % 1e9), photo_url: img, thumbnail_url: img, caption: 'когда?',
       reply_markup: { inline_keyboard: [[{ text: 'когда?', url: await appLink() }]] } }, allow_user_chats: true, allow_bot_chats: false, allow_group_chats: true, allow_channel_chats: true });
     if (r.ok) return json({ ok: true, prepared: r.result.id });
