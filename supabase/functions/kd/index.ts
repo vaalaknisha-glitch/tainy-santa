@@ -111,6 +111,43 @@ async function api(req: Request) {
 // ---------- бот ----------
 const DESC = 'Одно слово — и все понимают.\nНажми, и твоя звезда загорится рядом с остальными.';
 const SHORT = 'Одно слово. Все понимают.';
+// ---------- поддержка: всё, что не команда, пишется во входящие; админ отвечает /reply <id> <текст> ----------
+const MEDIA: [string, string][] = [['photo', 'фото'], ['video', 'видео'], ['voice', 'голосовое'], ['video_note', 'кружок'], ['audio', 'аудио'],
+  ['document', 'файл'], ['sticker', 'стикер'], ['animation', 'гифка'], ['contact', 'контакт'], ['location', 'геопозиция'], ['poll', 'опрос']];
+async function support(m: any, pfx: string, label: string) {
+  const fu = m.from || {};
+  const t = String(m.text || '');
+  const rm = /^\/reply(?:@\w+)?\s+#?(\d+)\s+([\s\S]+)$/.exec(t);
+  // ответ свайпом на уведомление: номер берём из него
+  const ref = t && !t.startsWith("/") && m.reply_to_message && /#(\d+) от /.exec(String(m.reply_to_message.text || m.reply_to_message.caption || ''));
+  if (rm || ref) {
+    const id = Number(rm ? rm[1] : ref![1]), text = (rm ? rm[2] : t).trim();
+    const r = await rpc(pfx + '_inbox_reply', { p_admin: fu.id, p_id: id, p_text: text });
+    if (r?.error === 'not_admin') { if (rm) return; }  // чужой /reply молча игнорируем; обычный ответ свайпом — как сообщение
+    else {
+      if (r?.error) { await tg('sendMessage', { chat_id: m.chat.id, text: `Не нашёл сообщение #${id}` }); return; }
+      const s = await tg('sendMessage', { chat_id: r.tg, text: `💬 Ответ поддержки:\n\n${text}` });
+      await tg('sendMessage', { chat_id: m.chat.id, text: s.ok ? `✅ Отправлено на #${id}` : `⚠️ Не доставлено на #${id}: ${s.description || 'ошибка'}` });
+      return;
+    }
+  }
+  if (t.startsWith('/')) return;  // неизвестные команды не сохраняем
+  const kind = MEDIA.find(([k]) => m[k]);
+  const body = (t || String(m.caption || '') || '').trim();
+  const full = kind ? `[${kind[1]}]${body ? ' ' + body : ''}` : body;
+  if (!full) return;
+  const nm = [fu.first_name, fu.last_name].filter(Boolean).join(' ').slice(0, 60) || 'Без имени';
+  const r = await rpc(pfx + '_inbox_add', { p_tg: fu.id, p_name: nm, p_username: fu.username || null, p_body: full });
+  if (!r?.id || r.n > 20) return;  // антиспам: больше 20 за сутки молча копим
+  await tg('sendMessage', { chat_id: m.chat.id, text: 'Передали, ответим здесь же 🙌' });
+  for (const a of (r.admins || []) as number[]) {
+    if (a === fu.id) continue;
+    await tg('sendMessage', { chat_id: a, link_preview_options: { is_disabled: true },
+      text: `📩 ${label} #${r.id} от ${nm}${fu.username ? ' (@' + fu.username + ')' : ''}, id ${fu.id}\n\n${full.slice(0, 3500)}\n\nОтветить: /reply ${r.id} текст (или свайпом ответь на это сообщение)` });
+    if (kind) await tg('copyMessage', { chat_id: a, from_chat_id: m.chat.id, message_id: m.message_id }).catch(() => null);
+  }
+}
+
 async function hook(req: Request) {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== await hookSecret()) return new Response('forbidden', { status: 403 });
   let up: any; try { up = await req.json(); } catch { return new Response('ok'); }
@@ -133,10 +170,10 @@ async function hook(req: Request) {
     if (t.startsWith('/paysupport')) {
       await tg('sendMessage', { chat_id: msg.chat.id, text: 'Поддержка — это добровольный подарок автору, взамен ничего не выдаётся. Если списались звёзды по ошибке, напиши здесь, что случилось, и дату — разберёмся вручную.' });
     } else if (t.startsWith('/terms')) {
-      await tg('sendMessage', { chat_id: msg.chat.id, text: 'Нажатие бесплатно и анонимно: мы не храним, кто нажал, только общее число. Поддержка звёздами добровольная, ничего не даёт и не возвращается, кроме ошибочных списаний (/paysupport).' });
-    } else if (t.startsWith('/')) {
+      await tg('sendMessage', { chat_id: msg.chat.id, text: 'Нажатие бесплатно и анонимно: мы не храним, кто нажал, только общее число. Если напишешь боту, сообщение сохраним, чтобы ответить. Поддержка звёздами добровольная, ничего не даёт и не возвращается, кроме ошибочных списаний (/paysupport).' });
+    } else if (t.startsWith('/') && !/^\/reply(@\w+)?\s/.test(t)) {
       await tg('sendMessage', { chat_id: msg.chat.id, text: '?', reply_markup: { inline_keyboard: [[{ text: 'Играть', web_app: { url: APP_URL } }]] } });
-    }
+    } else await support(msg, 'kd', '❔ Когда?').catch((e) => console.error('support', e));
   }
   return new Response('ok');
 }
