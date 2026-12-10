@@ -88,8 +88,8 @@ async function api(req: Request) {
   if (op === 'tap') return json(await rpc('kd_tap', { p_h: h }));
   if (op === 'share') {
     const img = (await shot(String(b.img || ''))) || APP_URL + 'brand/share.jpg?v=1';
-    const r = await tg('savePreparedInlineMessage', { user_id: id, result: { type: 'photo', id: 'k' + (Date.now() % 1e9), photo_url: img, thumbnail_url: img, caption: 'когда?',
-      reply_markup: { inline_keyboard: [[{ text: 'когда?', url: await appLink() }]] } }, allow_user_chats: true, allow_bot_chats: false, allow_group_chats: true, allow_channel_chats: true });
+    const r = await tg('savePreparedInlineMessage', { user_id: id, result: { type: 'photo', id: 'k' + (Date.now() % 1e9), photo_url: img, thumbnail_url: img, caption: 'Когда?',
+      reply_markup: { inline_keyboard: [[{ text: 'Когда?', url: await appLink() }]] } }, allow_user_chats: true, allow_bot_chats: false, allow_group_chats: true, allow_channel_chats: true });
     if (r.ok) return json({ ok: true, prepared: r.result.id });
     console.error('share', r.description);
     return json({ ok: false, link: await appLink() });
@@ -97,15 +97,15 @@ async function api(req: Request) {
   if (op === 'give') {
     const s = Number(b.stars);
     if (!AMOUNTS.includes(s)) return json({ error: 'bad_amount' }, 400);
-    const r = await tg('createInvoiceLink', { title: 'когда?', description: 'Поддержать автора', payload: `kd1|${s}`, currency: 'XTR', prices: [{ label: 'Поддержка', amount: s }] });
+    const r = await tg('createInvoiceLink', { title: 'Когда?', description: 'Поддержать автора', payload: `kd1|${s}`, currency: 'XTR', prices: [{ label: 'Поддержка', amount: s }] });
     return r.ok ? json({ link: r.result }) : json({ error: 'invoice', desc: r.description }, 502);
   }
   return json({ error: 'bad_op' }, 400);
 }
 
 // ---------- бот ----------
-const DESC = 'когда?';
-const SHORT = 'когда?';
+const DESC = 'Когда?';
+const SHORT = 'Когда?';
 async function hook(req: Request) {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== await hookSecret()) return new Response('forbidden', { status: 403 });
   let up: any; try { up = await req.json(); } catch { return new Response('ok'); }
@@ -128,9 +128,9 @@ async function hook(req: Request) {
     if (t.startsWith('/paysupport')) {
       await tg('sendMessage', { chat_id: msg.chat.id, text: 'Поддержка — это добровольный подарок автору, взамен ничего не выдаётся. Если списались звёзды по ошибке, напиши здесь, что случилось, и дату — разберёмся вручную.' });
     } else if (t.startsWith('/terms')) {
-      await tg('sendMessage', { chat_id: msg.chat.id, text: 'Нажатие «когда?» бесплатно и анонимно: мы не храним, кто нажал, только общее число. Поддержка звёздами добровольная, ничего не даёт и не возвращается, кроме ошибочных списаний (/paysupport).' });
+      await tg('sendMessage', { chat_id: msg.chat.id, text: 'Нажатие «Когда?» бесплатно и анонимно: мы не храним, кто нажал, только общее число. Поддержка звёздами добровольная, ничего не даёт и не возвращается, кроме ошибочных списаний (/paysupport).' });
     } else if (t.startsWith('/')) {
-      await tg('sendMessage', { chat_id: msg.chat.id, text: 'когда?', reply_markup: { inline_keyboard: [[{ text: 'когда?', web_app: { url: APP_URL } }]] } });
+      await tg('sendMessage', { chat_id: msg.chat.id, text: 'Когда?', reply_markup: { inline_keyboard: [[{ text: 'Когда?', web_app: { url: APP_URL } }]] } });
     }
   }
   return new Response('ok');
@@ -149,11 +149,12 @@ async function avatar() {
 async function setup(origin: string) {
   if (!TOKEN) return json({ error: 'no_token' }, 500);
   const a = await tg('setWebhook', { url: `${origin}/functions/v1/kd/hook`, secret_token: await hookSecret(), allowed_updates: ['message', 'pre_checkout_query'], drop_pending_updates: true });
-  const b = await tg('setMyCommands', { commands: [{ command: 'start', description: 'когда?' }, { command: 'paysupport', description: 'Помощь с оплатой' }, { command: 'terms', description: 'Условия' }] });
+  const b = await tg('setMyCommands', { commands: [{ command: 'start', description: 'Когда?' }, { command: 'paysupport', description: 'Помощь с оплатой' }, { command: 'terms', description: 'Условия' }] });
   const c = await tg('setMyDescription', { description: DESC });
   const d = await tg('setMyShortDescription', { short_description: SHORT });
-  const e = await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'когда?', web_app: { url: APP_URL } } });
-  return json({ bot: await botName(), webhook: a.ok, commands: b.ok, description: c.ok, short: d.ok, menu: e.ok, desc: a.description || c.description || e.description });
+  const n = await tg('setMyName', { name: 'Когда?' });
+  const e = await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Когда?', web_app: { url: APP_URL } } });
+  return json({ bot: await botName(), webhook: a.ok, commands: b.ok, description: c.ok, short: d.ok, menu: e.ok, name: n.ok, desc: a.description || c.description || e.description });
 }
 
 Deno.serve(async (req) => {
