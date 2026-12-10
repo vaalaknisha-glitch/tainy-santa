@@ -141,6 +141,12 @@ async function api(req: Request) {
   } else if (op === 'delete') {
     const r = await rpc('ts_delete', { p_tg: u.id, p_code: code });
     if (r.error) return fail(r);
+    if (r.to?.length && TOKEN) {
+      const url = `https://t.me/${await botName()}?startapp`;
+      const text = `🗑 Организатор ${esc(r.owner || '')} удалил игру «${esc(r.title || '')}», жеребьёвки в ней не будет.\n\nМожно устроить свою игру: это минута, потом кидаешь ссылку в чат.`;
+      await Promise.all(r.to.slice(0, 100).map((t: number) => tg('sendMessage', { chat_id: t, text, parse_mode: 'HTML',
+        reply_markup: { inline_keyboard: [[{ text: '🎄 Создать свою игру', url }]] } }).catch(() => null)));
+    }
     return json({ ok: true, my: await rpc('ts_my', { p_tg: u.id }) });
   } else if (op === 'edit') {
     const d = DATE.test(String(b.xdate || '')) ? String(b.xdate) : null;
