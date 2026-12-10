@@ -66,7 +66,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 <div id="sheet"><div class="row" id="amts"></div><button class="x" id="sx">Закрыть</button></div>
 <div id="toast"></div>
 <script>
-var BUILD='2026-12-10e';
+var BUILD='2026-12-10f';
 var API=window.KD_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/kd';
 var tg=window.Telegram&&Telegram.WebApp;var IN_TG=!!(tg&&tg.initData);
 var qs=new URLSearchParams(location.search);var DEMO=+qs.get('demo')||0;
@@ -92,14 +92,13 @@ function audioStart(){
   try{var C=window.AudioContext||window.webkitAudioContext;A.ctx=new C()}catch(e){return}
   var c=A.ctx,m=c.createGain();m.gain.value=0;m.connect(c.destination);A.master=m;
   m.gain.setTargetAtTime(A.vol*A.vol,c.currentTime,1.2);
-  /* мягкий «воздух»: тихий шум через полосовой фильтр, медленно дышит; низов нет */
-  var len=c.sampleRate*4,nb=c.createBuffer(1,len,c.sampleRate),d=nb.getChannelData(0),b0=0,b1=0,b2=0;
-  for(var i=0;i<len;i++){var w=Math.random()*2-1;b0=.99765*b0+w*.099;b1=.963*b1+w*.2965;b2=.57*b2+w*1.0526;d[i]=(b0+b1+b2+w*.1848)*.11}
-  var ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;var bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.7;
-  var hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=280;var ag=c.createGain();ag.gain.value=.05;
-  ns.connect(hp);hp.connect(bp);bp.connect(ag);ag.connect(m);ns.start();
-  var l=c.createOscillator(),lg=c.createGain();l.frequency.value=.07;lg.gain.value=.025;l.connect(lg);lg.connect(ag.gain);l.start();
-  var l2=c.createOscillator(),lg2=c.createGain();l2.frequency.value=.031;lg2.gain.value=350;l2.connect(lg2);lg2.connect(bp.frequency);l2.start();
+  /* музыка (Иван, 10.12): kogda/brand/music.mp3, 15,9 с по кругу, стыки с перекрытием 0,35 с */
+  fetch('brand/music.mp3').then(function(r){return r.arrayBuffer()}).then(function(ab){return new Promise(function(ok,no){c.decodeAudioData(ab,ok,no)})}).then(function(buf){
+    var X=.35,next=c.currentTime+.05;
+    function one(){if(A.ctx!==c)return;var s=c.createBufferSource(),g=c.createGain();s.buffer=buf;s.connect(g);g.connect(m);
+      g.gain.setValueAtTime(0,next);g.gain.linearRampToValueAtTime(.5,next+X);g.gain.setValueAtTime(.5,next+buf.duration-X);g.gain.linearRampToValueAtTime(0,next+buf.duration);
+      s.start(next);s.stop(next+buf.duration+.05);next+=buf.duration-X;A.mu=setTimeout(one,Math.max(200,(next-c.currentTime-1)*1000))}
+    one()}).catch(function(){});
   /* тиканье: мягкий деревянный тик-так раз в секунду */
   var k=0;function tick(){if(A.ctx!==c)return;var t=c.currentTime+.02,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
     o.type='triangle';o.frequency.value=k++%2?1250:1050;f.type='lowpass';f.frequency.value=2200;
@@ -220,8 +219,8 @@ function grow(){
 
 /* ================= слово ================= */
 var ALT=['Скоро','Уже?','Ещё?','Когда же?','Когда-нибудь'];
-var SEQ=['Скоро','Как долго?','Уже близко','Ещё чуть-чуть','Ждём','Совсем скоро','Сколько ещё?','Уже?'];var seqI=0;
-function setWord(t){wspan.innerHTML='';t.split('').forEach(function(ch){var i=document.createElement('i');i.textContent=ch===' '?' ':ch;wspan.appendChild(i)})}
+var SEQ=['Всем всё понятно','Скоро','Как долго?','Уже близко','Ещё чуть-чуть','Ждём','Совсем скоро','Сколько ещё?','Уже?'];var seqI=0;
+function setWord(t){wspan.innerHTML='';t.split('').forEach(function(ch){var i=document.createElement('i');i.textContent=ch===' '?' ':ch;wspan.appendChild(i)});wspan.style.fontSize='';var r=wspan.getBoundingClientRect().width,mx=innerWidth*.9;if(r>mx)wspan.style.fontSize=(mx/r)+'em'}
 setWord('Когда?');
 /* смена слова: буквы расплываются и разлетаются, новое слово собирается из тумана */
 var swapping=false;
