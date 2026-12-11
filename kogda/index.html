@@ -70,12 +70,15 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 <div id="dim"></div><div id="sheet"><h3>Поддержать</h3><p>сколько не жалко</p><div class="row" id="amts"></div><button class="x" id="sx">Закрыть</button></div>
 <div id="toast"></div>
 <script>
-var BUILD='2026-12-10i';
+var BUILD='2026-12-11a';
 /* Telegram держит index.html в кэше до 10 мин (Pages max-age=600): сверяем версию и перезагружаем */
 fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();
   if(v&&v!==BUILD&&location.search.indexOf('v='+v)<0)location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}).catch(function(){});
 var API=window.KD_API||'https://lokrgzsjmexsvesjfjud.supabase.co/functions/v1/kd';
 var tg=window.Telegram&&Telegram.WebApp;var IN_TG=!!(tg&&tg.initData);
+/* ревизор 11.12: правила Pikabu (п.8) — для перешедших с Pikabu кнопки доната нет */
+var SP=String((tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||new URLSearchParams(location.search).get('tgWebAppStartParam')||'');
+if(/^s_pikabu/.test(SP))document.addEventListener('DOMContentLoaded',function(){var g=document.getElementById('gv');if(g)g.style.display='none'});
 var qs=new URLSearchParams(location.search);var DEMO=+qs.get('demo')||0;
 var NY=Date.UTC(2026,11,31,21,0,0); /* 00:00 1 января по Москве */
 if(qs.get('ny'))NY=Date.now()+(+qs.get('ny'))*1000;
