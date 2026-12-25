@@ -25,9 +25,10 @@ grant all on public.ts_excl, public.ts_guess to service_role;
 
 create or replace function public.ts_today() returns date language sql stable as $$ select (now() at time zone 'Europe/Moscow')::date $$;
 
--- угадайка открыта: организатор открыл досрочно или наступил день обмена
+-- угадайка открыта: организатор открыл досрочно или день обмена уже прошёл
+-- (25.12: в сам день обмена не открываем, иначе Санту видно до вручения подарков)
 create or replace function public.ts_guess_open(g ts_games) returns boolean language sql stable as $$
-  select g.status = 'drawn' and (g.reveal or (g.xdate is not null and g.xdate <= ts_today())) $$;
+  select g.status = 'drawn' and (g.reveal or (g.xdate is not null and g.xdate < ts_today())) $$;
 
 -- ---------- исключения ----------
 create or replace function public.ts_excl_set(p_tg bigint, p_code text, p_a bigint, p_b bigint, p_on boolean)
